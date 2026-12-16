@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Workout tracker (standalone)</title>
+<title>Workout Tracker</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Workout">
 <meta name="claude:search" content="A dark, phone-first workout tracker with neon lime accents for a three-day full-body gym plan with cardio. Each workout shows the warmup, exercises, sets, rep ranges, rest and the exact weight to use, and after you log your reps it sets the next weight automatically. It also logs cardio minutes against a weekly goal and includes a rest timer plus a hold timer for timed exercises like side planks. Like a simple strength training log or lifting app.">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -31,7 +36,7 @@ button{cursor:pointer;border:0;background:none}
 header{background:#000;padding:16px 16px 8px;position:sticky;top:0;z-index:5}
 .wrap{max-width:640px;margin:0 auto}
 .top{display:flex;align-items:center;gap:10px}
-.logo{width:30px;height:30px;border-radius:8px;background:var(--primary);color:#000;display:grid;place-items:center}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--primary);color:#000;display:grid;place-items:center}.logo .mark{width:24px;height:24px}
 header h1{font-size:26px;line-height:32px}
 header p{margin:6px 0 0;color:var(--on-surface-v);font-size:14px;line-height:20px}
 .pills{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
@@ -47,7 +52,7 @@ header p{margin:6px 0 0;color:var(--on-surface-v);font-size:14px;line-height:20p
 #bar button[aria-selected=true]{background:#2e2e2e;color:#fff}
 </style>
 <header><div class="wrap">
-  <div class="top"><span class="logo"><span class="ic">fitness_center</span></span><h1 id="title">Today</h1><span style="margin-left:auto;font-size:11px;font-weight:600;color:#0a0a0a;background:#d7f74a;border-radius:10px;padding:2px 8px;white-space:nowrap">Standalone</span></div>
+  <div class="top"><span class="logo"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><g transform="rotate(-35 256 256)" fill="#0a0a0a"><rect x="150" y="230" width="212" height="52" rx="14"/><rect x="92" y="146" width="62" height="220" rx="24"/><rect x="358" y="146" width="62" height="220" rx="24"/><rect x="50" y="192" width="46" height="128" rx="18"/><rect x="416" y="192" width="46" height="128" rx="18"/></g></svg></span><h1 id="title">Today</h1><span style="margin-left:auto;font-size:11px;font-weight:600;color:#0a0a0a;background:#d7f74a;border-radius:10px;padding:2px 8px;white-space:nowrap">Standalone</span></div>
   <p id="sub">Loading your log…</p>
   <div class="pills" id="pills" role="tablist"></div>
 </div></header>
