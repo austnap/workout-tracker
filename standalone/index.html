@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workout tracker (standalone)</title>
 <meta name="claude:search" content="A dark, phone-first workout tracker with neon lime accents for a three-day full-body gym plan with cardio. Each workout shows the warmup, exercises, sets, rep ranges, rest and the exact weight to use, and after you log your reps it sets the next weight automatically. It also logs cardio minutes against a weekly goal and includes a rest timer plus a hold timer for timed exercises like side planks. Like a simple strength training log or lifting app.">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0" rel="stylesheet">
@@ -156,18 +159,24 @@ let notes=[],lastLiftView=null,firstOpen=-1,lifts=[],cardio=[],plan=null,store=n
 const draft={};
 
 /* ---------- storage ---------- */
-/* STANDALONE BUILD: data lives only in this browser's localStorage under the "wt-standalone:" prefix. It never calls Claude's storage. */
-const NS="wt-standalone:";
-const LS={get(k){try{return JSON.parse(localStorage.getItem(NS+k)||"[]")}catch(e){return[]}},set(k,v){try{localStorage.setItem(NS+k,JSON.stringify(v))}catch(e){}}};
+/* STANDALONE BUILD: data lives in Firebase (project workout-tracker-4a23e) under data/users/{uid}, the same layout as the Claude artifact. Sign in with Google to sync across devices. */
+const FB={apiKey:"AIzaSyC9azch0Li_HUFmiLNk_QvrYSPOfHP8EIs",authDomain:"workout-tracker-4a23e.firebaseapp.com",projectId:"workout-tracker-4a23e",storageBucket:"workout-tracker-4a23e.firebasestorage.app",messagingSenderId:"599072117602",appId:"1:599072117602:web:68ffb570a4d68d117b523b"};
+function signInCard(msg){
+  $("#sub").textContent="Sign in to see your log";
+  $("#main").innerHTML='<div class="card" style="text-align:center;padding:28px 18px"><span class="ic" style="font-size:40px;color:var(--primary)">lock</span><h2 style="margin-top:10px">Sign in to sync your workouts</h2><p class="meta" style="margin:8px 0 16px">Your log is saved online to your Google account, so it shows up on your phone and computer.</p><button class="btn" id="gsign"><span class="ic">login</span>Sign in with Google</button>'+(msg?'<p class="err" style="margin-top:12px">'+esc(msg)+'</p>':'')+'</div>';
+  $("#gsign").onclick=async()=>{const pr=new firebase.auth.GoogleAuthProvider();try{await firebase.auth().signInWithPopup(pr)}catch(e){if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"))firebase.auth().signInWithRedirect(pr);else signInCard("Sign-in didn't finish. Try again.")}};
+}
 async function initStore(){
   let db=null,id=null;
-  /* standalone: no Claude storage, always browser-local */
-  if(!db||!id){
-    lifts=LS.get("lifts");cardio=LS.get("cardio");notes=LS.get("notes");ready=true;
-    try{plan=JSON.parse(localStorage.getItem(NS+"plan")||"null")}catch(e){}
-    store={local:true,saveNote(o){notes.push(o);LS.set("notes",notes)},savePlan(p){plan=p;try{localStorage.setItem(NS+"plan",JSON.stringify(p))}catch(e){}render()},save(kind,o){const a=kind==="lifts"?lifts:cardio;a.push(o);LS.set(kind,a);render()},del(kind,o){const a=kind==="lifts"?lifts:cardio;const i=a.findIndex(x=>x.id===o.id);if(i>=0)a.splice(i,1);LS.set(kind,a);render()}};
-    render();return;
-  }
+  try{
+    firebase.initializeApp(FB);
+    db=firebase.firestore();
+    try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
+    const u=await new Promise(res=>{const off=firebase.auth().onAuthStateChanged(x=>{off();res(x)})});
+    id=u&&u.uid;
+  }catch(e){db=null}
+  if(!db){$("#sub").textContent="Couldn't connect. Check your signal and reopen the page.";return}
+  if(!id){signInCard();firebase.auth().onAuthStateChanged(x=>{if(x&&!store)location.reload()});return}
   const P={lifts:"data/users/"+id,cardio:"data/users/"+id+"/lists/cardio"};
   let got=0;const timer=setTimeout(()=>{if(!ready){$("#sub").textContent="Still connecting… check your signal."}},10000);
   const sub=(kind)=>db.collection(P[kind]).onSnapshot(snap=>{
