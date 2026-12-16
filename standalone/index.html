@@ -52,7 +52,7 @@ header p{margin:6px 0 0;color:var(--on-surface-v);font-size:14px;line-height:20p
 #bar button[aria-selected=true]{background:#2e2e2e;color:#fff}
 </style>
 <header><div class="wrap">
-  <div class="top"><span class="logo"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><g transform="rotate(-35 256 256)" fill="#0a0a0a"><rect x="150" y="230" width="212" height="52" rx="14"/><rect x="92" y="146" width="62" height="220" rx="24"/><rect x="358" y="146" width="62" height="220" rx="24"/><rect x="50" y="192" width="46" height="128" rx="18"/><rect x="416" y="192" width="46" height="128" rx="18"/></g></svg></span><h1 id="title">Today</h1><span style="margin-left:auto;font-size:11px;font-weight:600;color:#0a0a0a;background:#d7f74a;border-radius:10px;padding:2px 8px;white-space:nowrap">Standalone</span></div>
+  <div class="top"><span class="logo"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><g transform="rotate(-35 256 256)" fill="#0a0a0a"><rect x="150" y="230" width="212" height="52" rx="14"/><rect x="92" y="146" width="62" height="220" rx="24"/><rect x="358" y="146" width="62" height="220" rx="24"/><rect x="50" y="192" width="46" height="128" rx="18"/><rect x="416" y="192" width="46" height="128" rx="18"/></g></svg></span><h1 id="title">Today</h1></div>
   <p id="sub">Loading your log…</p>
   <div class="pills" id="pills" role="tablist"></div>
 </div></header>
@@ -422,13 +422,16 @@ function cardHTML(e,i){
   if(isDone)return '<div class="card done"><h2>'+(todayDone[todayDone.length-1].skip?'<span class="ic">remove_circle</span>':'<span class="ic">check_circle</span>')+esc(e.n)+'</h2>'+body+'</div>';
   return '<div class="card'+(k===firstOpen?' on':'')+'"><h2>'+esc(e.n)+'</h2><p class="meta">'+e.s+' sets × '+e.lo+'–'+e.hi+' '+unit(e)+' · rest '+mmss(e.r)+'</p><div class="use">'+use+'</div>'+body+how+'</div>';
 }
+const CTYPES=["After-lift walk","Walk","Incline walk","Hike","Bike","Elliptical","Rowing","Swim","Intervals"];
+function cardioTypes(){const seen=[];cardio.slice().sort((a,b)=>b.t-a.t).forEach(x=>{const t=String(x.type||"").trim();if(t&&t!=="Other"&&!CTYPES.includes(t)&&!seen.includes(t)&&seen.length<6)seen.push(t)});return CTYPES.concat(seen,["Other"])}
 function cardioHTML(w){
   const mins=weekMinutes(),pct=Math.min(100,mins/150*100);
   const list=cardio.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<div><span>'+fmtD(x.date)+' · '+esc(x.type)+' · '+x.min+' min</span><button data-cdel="'+esc(x.id)+'">Delete</button></div>').join("");
   const cd=draft.c||(draft.c={type:"After-lift walk",min:""});
   return '<div class="card" style="background:var(--pc);color:var(--on-pc);box-shadow:none"><p class="meta" style="color:var(--on-pc)">This week</p><div class="big">'+mins+' <span style="font-size:16px">of 150 min</span></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
   '<div class="card"><h2>Week '+w+' plan</h2><ul>'+cardioPlan(w).map(x=>"<li>"+x+"</li>").join("")+'</ul><p class="meta">Easy pace means you can talk in full sentences but wouldn\'t want to sing.</p></div>'+
-  '<div class="card"><h2>Log cardio</h2><div class="row">'+["After-lift walk","Walk","Incline walk","Bike","Elliptical","Intervals"].map(t=>'<button class="chip" data-ctype="'+t+'" aria-pressed="'+(cd.type===t)+'">'+t+'</button>').join("")+'</div>'+
+  '<div class="card"><h2>Log cardio</h2><div class="row">'+cardioTypes().map(t=>'<button class="chip" data-ctype="'+esc(t)+'" aria-pressed="'+(cd.type===t)+'">'+esc(t)+'</button>').join("")+'</div>'+
+  (cd.type==="Other"?'<div class="row"><span class="lbl">What kind of cardio?</span><input style="width:100%;height:48px;border:1px solid #2e2e2e;border-radius:14px;background:#1a1a1a;color:#fff;padding:0 14px;font-size:16px" type="text" maxlength="40" id="cother" placeholder="e.g. Basketball, Kayaking" value="'+esc(cd.other||"")+'"></div>':'')+
   '<div class="row"><span class="lbl">Minutes</span><input class="num" inputmode="numeric" type="number" id="cmin" value="'+esc(cd.min)+'"><button class="btn" id="csave">Save</button></div><div class="err" id="cerr"></div>'+(list?'<div class="hist">'+list+'</div>':"")+'</div>'+
   '<div class="card"><p class="meta" style="margin:0"><strong>Stop if</strong> you get chest pain or pressure, dizziness or shortness of breath way out of proportion to the effort. Get checked before training again.</p></div>';
 }
@@ -470,7 +473,7 @@ document.addEventListener("click",ev=>{
   }
   if(d.skip){const k=+d.skip,e=EX[k];const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,date:today(),t:Date.now(),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};draft[k].again=false;if(store.local)store.save("lifts",o);else{lifts.push(o);render();store.save("lifts",o)}return}
   if(d.del){const o=lifts.find(x=>x.id===d.del);if(o){lifts=lifts.filter(x=>x!==o);render();store.local?store.del("lifts",o):store.del("lifts",o)}return}
-  if(d.ctype){draft.c.type=d.ctype;b.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));return}
+  if(d.ctype){draft.c.type=d.ctype;render();if(d.ctype==="Other"){const o=document.getElementById("cother");o&&o.focus()}return}
   if(b.id==="upd"&&view==="D"){
   EX.forEach((e,k)=>{if(e.d!=="D")return;const dr=draft[k];if(lifts.some(x=>x.ex===e.n&&x.date===today())&&!(dr&&dr.again))return;if(!dr||!dr.reps.some(r=>r!==""&&+r>0))return;const r=buildLift(k,2);if(r.o)commitLift(k,r.o)});
   const txt=($("#unote")?.value||"").trim().slice(0,1000);
@@ -483,8 +486,10 @@ document.addEventListener("click",ev=>{
   if(!lifts.some(x=>!x.skip)){lastUpd={changes:["Log at least one exercise first."]};render();return}const txt=($("#unote")?.value||"").trim().slice(0,1000);lastUpd=review(txt);if(cur)lastUpd.p.done=(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&x.l!==cur):[]).concat({date:today(),l:cur});store.savePlan(lastUpd.p);scrollTo(0,0);if(txt){const no={id:Date.now().toString(36),date:today(),t:Date.now(),text:txt,workout:view};if(!store.local)notes.push(no);store.saveNote(no)}noteDraft="";render();setTimeout(()=>{const u=document.getElementById("upd");u&&u.scrollIntoView({block:"center"})},50);return}
   if(b.id==="csave"){
     const min=parseInt($("#cmin").value,10);
+    const type=draft.c.type==="Other"?String(draft.c.other||"").trim().slice(0,40):draft.c.type;
+    if(!type){$("#cerr").textContent="Type what kind of cardio you did.";return}
     if(!(min>0)){$("#cerr").textContent="Enter your minutes.";return}
-    const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:today(),t:Date.now(),type:draft.c.type,min};
+    const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:today(),t:Date.now(),type,min};
     draft.c.min="";
     if(store.local)store.save("cardio",o);else{cardio.push(o);render();store.save("cardio",o)}
     return;
@@ -497,6 +502,7 @@ document.addEventListener("input",ev=>{
   if(d.sw!=null){const dr=draft[d.sw],j=+d.j;dr.ws[j]=t.value;dr.wed[j]=true;t.classList.add("ed");document.querySelectorAll('[data-sw="'+d.sw+'"]').forEach(i=>{const q=+i.dataset.j;if(q>j&&!dr.wed[q]){dr.ws[q]=t.value;i.value=t.value}})}
   if(d.r!=null)draft[d.r].reps[+d.j]=t.value;
   if(t.id==="cmin")draft.c.min=t.value;
+  if(t.id==="cother")draft.c.other=t.value;
   if(t.id==="unote")noteDraft=t.value;
 });
 
