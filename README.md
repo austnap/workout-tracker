@@ -1,6 +1,6 @@
 # Workout tracker
 
-A phone-first workout tracker for a three-day full-body plan (Workouts A, B and C) plus cardio. It shows the weight to use for each exercise, logs every set's weight and reps, and sets next time's weight from what you lifted. It also has a rest timer, a cardio log with a weekly goal and a day-by-day history.
+A phone-first workout tracker for a three-day full-body plan (Workouts A, B and C) plus cardio, with an optional light core day (Workout D) for off days. It shows the weight to use for each exercise, logs every set's weight and reps, and sets next time's weight from what you lifted. It also has a rest timer, a cardio log with a weekly goal and a day-by-day history.
 
 Each build is a single HTML file with no build step and no dependencies. Fonts and icons load from Google Fonts.
 
@@ -41,3 +41,4 @@ To start over in the standalone build, open your browser's developer tools and d
 2. **Weights:** Log the weight you actually used. Changing a set's weight also fills it into the sets below that you haven't changed. A set you changed yourself keeps its weight and shows a dashed outline.
 3. **Progression:** Below the rep range means drop about 10%. In range means keep the weight. Top of the range means add one step, and top of the range with 4 or more reps left means add two. Three workouts with no progress mean drop 10% and build back. Finish also holds weights steady if your note mentions pain or feeling run down, and plans a lighter week every 6th week.
 4. **Opening screen:** The app always opens on your next workout in the rotation.
+5. **Workout D:** A light core day (about 15 min, all bodyweight) to pair with a 30–45 min walk on an off day. It sits outside the A, B, C rotation, never locks and never changes your lifting weights. Log the walk in Cardio as **Walk**.
