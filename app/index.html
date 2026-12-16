@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workout tracker</title>
-<meta name="claude:search" content="A dark, phone-first workout tracker with neon lime accents for a three-day full-body gym plan with cardio. Each workout shows the warmup, exercises, sets, rep ranges, rest and the exact weight to use, and after you log your reps it sets the next weight automatically. It also logs cardio minutes against a weekly goal and includes a rest timer. Like a simple strength training log or lifting app.">
+<meta name="claude:search" content="A dark, phone-first workout tracker with neon lime accents for a three-day full-body gym plan with cardio. Each workout shows the warmup, exercises, sets, rep ranges, rest and the exact weight to use, and after you log your reps it sets the next weight automatically. It also logs cardio minutes against a weekly goal and includes a rest timer plus a hold timer for timed exercises like side planks. Like a simple strength training log or lifting app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0" rel="stylesheet">
@@ -103,7 +103,9 @@ li{margin:4px 0}
 <style>
 #timer{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6;background:var(--primary);color:#000;padding:10px 10px 10px 20px;display:none;border-radius:28px;box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:616px;margin:0 auto}
 #timer .wrap{display:flex;align-items:center;gap:8px}
-#timer b{font-family:var(--disp);font-stretch:125%;font-weight:800;font-size:30px;line-height:36px;flex:1}
+#timer .tl{flex:1;display:flex;flex-direction:column;min-width:0}
+#timer small{font-size:12px;font-weight:700;line-height:16px;text-transform:uppercase;letter-spacing:.04em}
+#timer b{font-family:var(--disp);font-stretch:125%;font-weight:800;font-size:30px;line-height:36px}
 #timer button{height:44px;padding:0 16px;border-radius:22px;background:#000;color:#fff;font-size:14px;font-weight:600}
 #timer #tadd{background:transparent;color:#000;border:1.5px solid #000}
 html{scroll-padding-top:168px;scroll-padding-bottom:calc(184px + env(safe-area-inset-bottom))}
@@ -114,7 +116,7 @@ body.typing #timer{bottom:calc(12px + env(safe-area-inset-bottom))}
 .bar i{display:block;height:100%;background:var(--green);border-radius:3px}
 .big{font-family:var(--disp);font-stretch:125%;font-weight:800;font-size:40px;line-height:44px}
 </style>
-<div id="timer" role="timer" aria-live="polite"><div class="wrap"><b id="tleft">2:00</b><button id="tadd">+30s</button><button id="tstop">Done</button></div></div>
+<div id="timer" role="timer" aria-live="polite"><div class="wrap"><div class="tl"><small id="tlbl">Rest</small><b id="tleft">2:00</b></div><button id="tadd">+30s</button><button id="tstop">Done</button></div></div>
 
 <script>
 {
@@ -133,7 +135,7 @@ const EX=[
  {d:"B",n:"Calf raise machine",w0:90,s:2,lo:12,hi:15,r:60,st:10,c:"Full stretch at the bottom, pause 1 second at the top."},
  {d:"D",n:"Dead bug",w0:0,bw:1,s:2,lo:8,hi:12,r:45,st:0,up:"Next time move slower and fully straighten the reaching arm and leg.",c:"Reps are per side. On your back, arms up, knees bent over hips. Press your lower back into the floor, then slowly reach one arm back and the opposite leg out. Return and switch."},
  {d:"D",n:"Bird dog",w0:0,bw:1,s:2,lo:8,hi:12,r:45,st:0,up:"Next time hold each rep for 3 seconds at full reach.",c:"Reps are per side. On hands and knees, reach one arm forward and the opposite leg back until both are level with your back. Hold 2 seconds. Keep your hips square, no twisting."},
- {d:"D",n:"Side plank",w0:0,bw:1,u:"sec",s:2,lo:20,hi:40,r:45,st:0,up:"Next time lift your top leg a little, or add 5 seconds.",c:"Time is per side. Elbow under your shoulder, body in a straight line from head to feet. Bend your bottom knee to make it easier."},
+ {d:"D",n:"Side plank",w0:0,bw:1,u:"sec",sd:2,s:2,lo:20,hi:40,r:45,st:0,up:"Next time lift your top leg a little, or add 5 seconds.",c:"Time is per side. Elbow under your shoulder, body in a straight line from head to feet. Bend your bottom knee to make it easier."},
  {d:"D",n:"Glute bridge",w0:0,bw:1,s:2,lo:12,hi:15,r:45,st:0,up:"Next time pause 2 seconds at the top, or do it one leg at a time.",c:"On your back, knees bent, feet flat. Squeeze your glutes and lift your hips until your body is straight from knees to shoulders. Don't arch your lower back."},
  {d:"D",n:"Reverse crunch",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time go slower on the way down.",c:"On your back, knees bent over hips. Curl your hips up off the floor toward your chest, then lower slowly. Small movement, no swinging."},
  {d:"C",n:"Leg press",w0:140,s:3,lo:10,hi:12,r:120,st:10,c:"Weight is plates added. Lower until knees are about 90°. Keep your lower back on the pad."},
@@ -335,6 +337,7 @@ function logHTML(){
 /* ---------- render ---------- */
 const isLift=v=>["A","B","C","D"].includes(v);
 const unit=e=>e.u==="sec"?"sec":"reps";
+const holdTgt=e=>{const x=hist(e.n).filter(x=>!x.skip&&x.reps&&x.reps.length).pop(),m=x?Math.max(...x.reps.map(Number).filter(n=>n>0)):0;return m>0?Math.min(e.hi,Math.max(e.lo,m)):e.lo};
 const bwStr=(e,x)=>x.reps.join(", ")+" "+unit(e);
 function setTabs(){
   document.querySelectorAll("#bar button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===view||(b.dataset.v==="lift"&&isLift(view))));
@@ -391,7 +394,7 @@ function cardHTML(e,i){
     body=(e.bw?'<div class="row"><span class="lbl">'+(e.u==="sec"?"Seconds":"Reps")+' each set (leave a box empty for a set you skipped)</span>'+dr.reps.map((r,j)=>'<input class="num" inputmode="numeric" type="number" aria-label="Set '+(j+1)+' '+unit(e)+'" placeholder="Set '+(j+1)+'" data-r="'+k+'" data-j="'+j+'" value="'+esc(r)+'">').join("")+'</div>':
     '<div class="sets"><div class="sh"><span></span><span>Weight (lb)</span><span>Reps</span></div>'+dr.reps.map((r,j)=>'<div class="set"><span class="sn">Set '+(j+1)+'</span><input class="num" inputmode="decimal" type="number" aria-label="Set '+(j+1)+' weight"'+(dr.wed[j]?' class="num ed"':'')+' data-sw="'+k+'" data-j="'+j+'" value="'+esc(dr.ws[j]!==''?dr.ws[j]:dr.w)+'"><input class="num" inputmode="numeric" type="number" aria-label="Set '+(j+1)+' reps" placeholder="'+e.lo+'–'+e.hi+'" data-r="'+k+'" data-j="'+j+'" value="'+esc(r)+'"></div>').join("")+'<p class="meta" style="margin:6px 0 0">Type the weight you actually used. Changing a set\'s weight also fills it into the sets below that you haven\'t changed. A set you changed yourself keeps its own weight (dashed outline). Leave reps empty for a set you skipped.</p></div>')+
     '<div class="row"><span class="lbl">Reps left in the tank after the last set</span>'+[0,1,2,3,4,5].map(n=>'<button class="chip" data-left="'+k+'" data-n="'+n+'" aria-pressed="'+(dr.left===n)+'">'+(n===5?"5+":n)+'</button>').join("")+'</div>'+
-    '<div class="row"><button class="btn" data-save="'+k+'"><span class="ic">check</span>Save</button><button class="btn2" data-rest="'+e.r+'"><span class="ic">timer</span>'+mmss(e.r)+'</button><button class="lnk" data-skip="'+k+'">Skip today</button></div><div class="err" id="err'+k+'"></div>';
+    '<div class="row"><button class="btn" data-save="'+k+'"><span class="ic">check</span>Save</button><button class="btn2" '+(e.u==="sec"?'data-hold="'+k+'"><span class="ic">timer</span>Hold '+holdTgt(e)+'s'+(e.sd?' each side':''):'data-rest="'+e.r+'"><span class="ic">timer</span>'+mmss(e.r))+'</button><button class="lnk" data-skip="'+k+'">Skip today</button></div><div class="err" id="err'+k+'"></div>';
   }
   const last=h.slice(-3).reverse().map(x=>'<div><span>'+fmtD(x.date)+' · '+esc(x.ws&&x.ws.some(v=>v!==x.ws[0])?x.reps.map((r,i)=>r+"×"+x.ws[i]).join(", "):e.bw?bwStr(e,x):x.w+" lb × "+x.reps.join("/"))+'</span><button data-del="'+esc(x.id)+'">Delete</button></div>').join("");
   const isDone=todayDone.length&&!dr.again;
@@ -435,6 +438,7 @@ document.addEventListener("click",ev=>{
   if(d.v){view=d.v==="lift"?(isLift(lastLiftView)?lastLiftView:nextLetter()):d.v;if(isLift(view))lastLiftView=view;render();scrollTo(0,0);return}
   if(d.left){draft[d.left].left=+d.n;b.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));return}
   if(d.rest){startTimer(+d.rest);return}
+  if(d.hold){startHold(+d.hold);return}
   if(d.again){draft[d.again].again=true;render();return}
   if(d.edit){draft[d.edit].edit=true;render();const i=document.querySelector('[data-w="'+d.edit+'"]');i&&i.focus();return}
   if(d.save){
@@ -489,12 +493,25 @@ function keepVisible(el){
 document.addEventListener("focusin",ev=>{const t=ev.target;if(!t.matches||!t.matches("input,textarea"))return;document.body.classList.add("typing");keepVisible(t);setTimeout(()=>keepVisible(t),350)});
 document.addEventListener("focusout",()=>{setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches("input,textarea"))document.body.classList.remove("typing")},60)});
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>{const a=document.activeElement;if(a&&a.matches&&a.matches("input,textarea"))keepVisible(a)});
-/* ---------- rest timer ---------- */
-let tEnd=0,tInt=null;
-function startTimer(s){tEnd=Date.now()+s*1000;$("#timer").style.display="block";tick();clearInterval(tInt);tInt=setInterval(tick,250)}
-function tick(){const l=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$("#tleft").textContent=l?mmss(l):"Go!";if(!l){clearInterval(tInt);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}}
-$("#tadd").onclick=()=>{tEnd=Math.max(tEnd,Date.now())+30000;clearInterval(tInt);tInt=setInterval(tick,250);tick()};
-$("#tstop").onclick=()=>{clearInterval(tInt);$("#timer").style.display="none"};
+/* ---------- rest + hold timer ---------- */
+let tEnd=0,tInt=null,tPh=[],tI=0,tHold=null,tHeld=[],tGo=0,actx=null;
+function beep(n){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();for(let i=0;i<(n||1);i++){const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+i*.25;o.frequency.value=880;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.2)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(n>1?[300,150,300]:200)}catch(e){}}
+function runTimer(ph,hold){tPh=ph;tI=0;tHold=hold;tHeld=[];$("#timer").style.display="block";$("#tadd").style.display="";$("#tadd").textContent=hold!=null?"+5s":"+30s";$("#tstop").textContent=hold!=null?"Stop":"Done";try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}phase()}
+function phase(){const p=tPh[tI];tGo=Date.now();tEnd=tGo+p.s*1000;$("#tlbl").textContent=p.l;tick();clearInterval(tInt);tInt=setInterval(tick,250)}
+function tick(){const l=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$("#tleft").textContent=l?mmss(l):"Go!";if(l)return;clearInterval(tInt);const p=tPh[tI];if(p.h)tHeld.push(p.s);
+  if(tI<tPh.length-1){tI++;beep(tPh[tI].h?1:2);phase();return}
+  beep(2);if(tHold!=null)endHold()}
+function startTimer(s){runTimer([{l:"Rest",s}],null)}
+function startHold(k){const e=EX[k],t=holdTgt(e),ph=[{l:"Get in position",s:5},{l:"Hold"+(e.sd?" · side 1":""),s:t,h:1}];if(e.sd)ph.push({l:"Switch sides",s:5},{l:"Hold · side 2",s:t,h:1});runTimer(ph,k)}
+function endHold(){const k=tHold;tHold=null;clearInterval(tInt);$("#tadd").style.display="none";$("#tstop").textContent="Close";
+  if(!tHeld.length){$("#timer").style.display="none";return}
+  const v=Math.min(...tHeld),dr=draft[k],j=dr?dr.reps.findIndex(r=>r===""||r==null):-1;
+  $("#tleft").textContent=v+" sec";
+  if(j<0){$("#tlbl").textContent="All sets filled. Edit a box to change it";return}
+  dr.reps[j]=String(v);const i=document.querySelector('[data-r="'+k+'"][data-j="'+j+'"]');if(i)i.value=v;$("#tlbl").textContent="Put in set "+(j+1);
+}
+$("#tadd").onclick=()=>{const add=tHold!=null?5:30,p=tPh[tI];tEnd=Math.max(tEnd,Date.now())+add*1000;if(p)p.s+=add;clearInterval(tInt);tInt=setInterval(tick,250);tick()};
+$("#tstop").onclick=()=>{if(tHold!=null){const p=tPh[tI];if(p&&p.h){const el=Math.round((Date.now()-tGo)/1000);if(el>0)tHeld.push(el)}endHold();return}clearInterval(tInt);$("#timer").style.display="none"};
 
 try{document.fonts.load('20px "Material Symbols Rounded"',"check").then(f=>{if(f.length)document.documentElement.classList.add("icons")}).catch(()=>{})}catch(e){}
 render();
