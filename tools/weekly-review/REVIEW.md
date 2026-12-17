@@ -18,6 +18,7 @@ The site reads its plan from Firestore, so saving the plan doc is what "pushes i
    - End-of-workout comments: `notes[].text` and `plan.comment`. Look for missing or busy equipment, pain, too easy or too hard, low energy.
    - Cardio minutes vs the 150 min weekly goal. Austin's cardio is walking (heart rate around 120-150 bpm). Don't suggest running or stair stepping.
    - Rotation: Workouts A, B and C in order, D is a light core day for off days.
+   - Body-weight days: exercises marked `m:"bw"` in the app are the travel versions of A, B and C (about 30 min, no gym). They count for that letter in the rotation but say nothing about gym weights. Don't change gym weights because of them.
 3. Decide the changes, same spirit as the app's own rules (see `review()` in standalone/index.html):
    - Bottom of the range or 0 reps left: hold or drop ~10%. Top of the range with 3+ left: add one step (5 or 10 lb). Never more than 25% in a week (the checker refuses it).
    - Pain mentioned: nothing goes up for that body part; swap the exercise if it keeps hurting; suggest getting it checked if it's sharp or lasting.
