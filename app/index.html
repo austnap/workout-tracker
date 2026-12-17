@@ -325,11 +325,11 @@ function review(text){
 function updHTML(){
   const allIn=isLift(view)&&dayEx(view).every(e=>lifts.some(x=>x.ex===e.n&&x.date===today()));
   const r=lastUpd;
-  if(view==="D")return '<div class="card"><h2>Done for today?</h2><p class="meta">Saves anything you typed in above and your note. Workout D is extra, so it never changes your lifting weights or the A, B, C order.</p>'+
+  if(view==="D")return '<div class="card"><h2>Done for today?</h2><p class="meta">Saves your note. Doesn\'t change your weights.</p>'+
    '<textarea class="note" id="unote" placeholder="How did it feel? (optional)">'+esc(noteDraft)+'</textarea>'+
    (r?'<div class="res">'+r.changes.map(c=>esc(c)).join("<br>")+'</div>':'')+
    '<div class="row"><button class="btn" id="upd"><span class="ic">check</span>Finish core day</button></div></div>';
-  return '<div class="card"><h2>Done for today?</h2><p class="meta">'+(allIn?'Every exercise is saved, but Workout '+view+' isn\'t finished yet. Tap Finish to set next time\'s weights and lock it.':'Saves anything you typed in above, sets next time\'s weights and locks this workout.')+'</p>'+
+  return '<div class="card"><h2>Done for today?</h2><p class="meta">'+(allIn?'All saved. Tap Finish to lock Workout '+view+'.':'Saves your sets and sets next time\'s weights.')+'</p>'+
    '<textarea class="note" id="unote" placeholder="How did it feel? Anything hurt, too easy or too hard? (optional)">'+esc(noteDraft)+'</textarea>'+
    (r?'<div class="res">'+(r.lead?esc(r.lead)+'<br>':'')+(r.changes.length?r.changes.map(c=>esc(c)).join("<br>"):"No changes needed. Your weights are on track.")+'</div>':'')+
    '<div class="row"><button class="btn" id="upd"><span class="ic">auto_fix_high</span>Finish &amp; update plan</button></div></div>';
@@ -401,7 +401,7 @@ function render(){
   const stats='<div class="stats"><div><div class="stat"><small><span class="ic" style="font-size:16px">target</span>'+Math.round(doneN/exs.length*100)+'%</small><b class="n">'+doneN+'/'+exs.length+'</b><span>Exercises done</span></div><div class="stat g"><small><span class="ic" style="font-size:16px">favorite</span>'+Math.min(100,Math.round(mins/150*100))+'%</small><b class="n">'+mins+'</b><span>Cardio min this week</span></div></div>'+ring(doneN/exs.length,Math.min(1,mins/150))+'</div>';
   const note=(plan&&plan.coach&&plan.coach.text?'<div class="card"><h2>Weekly review'+(plan.coach.date?' · '+esc(fmtD(plan.coach.date)):'')+'</h2><p class="meta" style="margin:4px 0 0;white-space:pre-line">'+esc(plan.coach.text)+'</p></div>':'')+(plan&&plan.note?'<div class="card" style="background:var(--pc);color:var(--on-pc);box-shadow:none"><h2>This week</h2><p class="meta" style="margin:4px 0 0;color:var(--on-pc)">'+esc(plan.note)+'</p></div>':'');
   const tog=view==="D"?'':'<div class="seg" role="group" aria-label="Where are you working out"><button data-mode="gym" aria-pressed="'+(mode==="gym")+'"><span class="ic">fitness_center</span>Gym</button><button data-mode="bw" aria-pressed="'+(mode==="bw")+'"><span class="ic">self_improvement</span>Body weight · 30 min</button></div>';
-  m.innerHTML=tog+stats+note+(view==="D"?'<div class="card"><h2>Light core + walk</h2><p class="meta">For an off day. Walk 30–45 min at an easy pace, before or after the core work. Move slowly and keep your lower back flat. Stop any exercise that hurts your back.</p></div>':mode==="bw"?bwWarmHTML():warmHTML())+'<div class="sec">Exercises</div>'+dayEx(view).map(cardHTML).join("")+
+  m.innerHTML=tog+stats+note+(view==="D"?'<div class="card"><h2>Light core + walk</h2><p class="meta">Walk 30–45 min, easy pace. Go slow and keep your lower back flat.</p></div>':mode==="bw"?bwWarmHTML():warmHTML())+'<div class="sec">Exercises</div>'+dayEx(view).map(cardHTML).join("")+
    (view==="D"?'<div class="card"><h2>Walk · 30–45 min</h2><p class="meta">Easy pace. Log it in Cardio as Walk so it counts toward your 150 minutes.</p><div class="row"><button class="btn2" data-v="cardio"><span class="ic">directions_walk</span>Log walk</button></div></div>':
    mode==="bw"?'<div class="card"><h2>Finisher · optional</h2><p class="meta">A 15–20 min brisk walk outside. Log it in Cardio. Body-weight days never change your gym weights, and they count for Workout '+view+' in the A, B, C order.</p></div>':
    '<div class="card"><h2>Finisher · optional</h2><p class="meta">'+(view==='C'?'':'Plank 3 × '+Math.min(60,25+5*w)+' sec. Then a ')+(view==='C'?'A ':'')+'10–15 min incline walk. Log it in Cardio. Skip it if you\'re short on time; nothing else changes.</p></div>')+updHTML();
@@ -419,7 +419,7 @@ function warmHTML(){
 function cardHTML(e,i){
   const k=EX.indexOf(e),nx=nextFor(e),h=hist(e.n),todayDone=lifts.filter(x=>x.ex===e.n&&x.date===today()).sort((a,b)=>a.t-b.t);
   const dr=draft[k]||(draft[k]={w:nx.w,ws:Array(e.s).fill(""),wed:Array(e.s).fill(false),reps:Array(e.s).fill(""),left:null});if(!dr.ws){dr.ws=Array(e.s).fill("");dr.wed=Array(e.s).fill(false)}
-  const use=e.bw?'<b>Bodyweight</b>':'<b>'+esc(dr.w===''?nx.w:dr.w)+' lb</b><span>'+(nx.src==='start'?'starting weight':nx.src==='coach'?'from weekly review':'today')+'</span>'+'<p class="cue" style="width:100%;margin:2px 0 0">Suggested weight. If your machine or dumbbells don\'t have it, type the closest weight you have below. Your log saves what you really lifted, and next time\'s weight is worked out from that with the same rules.</p>';
+  const use=e.bw?'<b>Bodyweight</b>':'<b>'+esc(dr.w===''?nx.w:dr.w)+' lb</b><span>'+(nx.src==='start'?'starting weight':nx.src==='coach'?'from weekly review':'today')+'</span>'+'<p class="cue" style="width:100%;margin:2px 0 0">Don\'t have it? Use the closest weight.</p>';
   let body;
   if(todayDone.length&&!dr.again){
     const t=todayDone[todayDone.length-1];
@@ -451,9 +451,11 @@ function cardioHTML(w){
   '<div class="card"><p class="meta" style="margin:0"><strong>Stop if</strong> you get chest pain or pressure, dizziness or shortness of breath way out of proportion to the effort. Get checked before training again.</p></div>';
 }
 function guideHTML(){
-  const R=[["Too heavy","Any set falls below the rep range → drop about 10%"],["Right","All sets in the range → same weight, add reps"],["Go up","Every set at the top of the range → add one step (5 or 10 lb)"],["Too light","Top of the range with 4+ reps left → add two steps"],["Stuck","No added reps 3 workouts in a row → drop 10%, build back"],["Short on sets","Fewer sets than planned → same weight, never goes up"],["Skipped","Tap Skip today → weight stays the same"]];
-  return '<div class="card"><h2>Your week</h2><ul><li><strong>Mon:</strong> Workout A + walk</li><li><strong>Wed:</strong> Workout B + walk</li><li><strong>Fri:</strong> Workout C + walk</li><li><strong>Tue, Thu, Sat:</strong> cardio as the Cardio tab says for your week. Pair one of these with Workout D (light core, about 15 min) and a 30–45 min walk</li><li><strong>Sun:</strong> rest</li></ul><p class="meta">Missed a day? Just do the next lift. Tap Finish &amp; update plan at the end. It saves anything typed in, locks that workout and moves you to the next one. It unlocks after you finish the other two. Workout D sits outside that order, never locks and never changes your weights.</p></div>'+
-  '<div class="card"><h2>Each exercise</h2><ol><li>Lift the weight shown. Same weight for every set.</li><li>Stop a set when your form starts to break.</li><li>Rest the time shown. Tap the Rest button for a timer.</li><li>Type your reps for each set and how many more you could have done.</li><li>Tap Save. The app sets next time\'s weight.</li></ol></div>'+
+  const R=[["Too heavy","Drop 10%"],["Right","Same weight"],["Top of range","Add 5–10 lb"],["Way too easy","Add 10–20 lb"],["Stuck 3 times","Drop 10%"],["Skipped","No change"]];
+  return '<div class="card"><h2>Your week</h2><ul><li><strong>Mon, Wed, Fri:</strong> Workout A, B, C + walk</li><li><strong>Tue, Thu, Sat:</strong> walk, or Workout D (core) + walk</li><li><strong>Sun:</strong> rest</li></ul></div>'+
+  '<div class="card"><h2>The order</h2><ul><li>Do A, B, C in order.</li><li>A finished workout locks until the other two are done.</li><li>Missed a day? Do the next one.</li><li>D never locks.</li></ul></div>'+
+  '<div class="card"><h2>No gym?</h2><p class="meta">Tap <strong>Body weight</strong> at the top of a workout. 30 min, counts the same.</p></div>'+
+  '<div class="card"><h2>Each exercise</h2><ol><li>Lift the weight shown.</li><li>Type your reps and how many you had left.</li><li>Tap Save.</li></ol></div>'+
   '<div class="card"><h2>The rules it uses</h2><div class="hist">'+R.map(r=>'<div><strong style="color:var(--on-surface)">'+r[0]+'</strong><span style="text-align:right">'+r[1]+'</span></div>').join("")+'</div></div>';
 }
 
