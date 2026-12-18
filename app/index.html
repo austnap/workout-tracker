@@ -130,14 +130,18 @@ const BASE=[
  {d:"A",n:"Dumbbell bench press",w0:40,s:3,lo:8,hi:10,r:120,st:5,c:"Weight is per dumbbell. Shoulder blades pinched back, lower to chest level, press up and slightly in."},
  {d:"A",n:"Seated cable row",w0:90,s:3,lo:10,hi:12,r:90,st:5,c:"Sit tall, pull the handle to your belly button, squeeze your shoulder blades. Don't rock back."},
  {d:"A",n:"Leg curl machine",w0:60,s:2,lo:10,hi:15,r:90,st:5,c:"Take about 2 seconds on the way back."},
+ {d:"A",n:"Reverse pec deck",w0:50,s:2,lo:12,hi:15,r:60,st:5,c:"Rear delt machine. Handles at shoulder height, arms nearly straight. Open your arms back until they line up with your body, squeeze, return slowly."},
  {d:"A",n:"Barbell curl (fixed bar)",w0:50,s:2,lo:10,hi:15,r:60,st:5,c:"Standing, close grip on a fixed-weight bar. Pair with pushdowns: curls, then pushdowns, then rest. Elbows pinned at your sides, no swinging."},
  {d:"A",n:"Triceps pushdown",w0:40,s:2,lo:10,hi:15,r:60,st:5,c:"Rope or bar. Elbows pinned at your sides, push down until your arms are straight."},
  {d:"B",n:"Dumbbell Romanian deadlift",w0:40,s:3,lo:8,hi:10,r:120,st:5,c:"Weight is per dumbbell. Soft knees, push hips back, dumbbells slide down your thighs to mid shin. Flat back. Stand up by squeezing your glutes."},
  {d:"B",n:"Lat pulldown",w0:90,s:3,lo:8,hi:12,r:90,st:5,c:"Hands a bit wider than shoulders. Pull the bar to your upper chest, elbows down and back."},
+ {d:"B",n:"Machine chest press",w0:60,s:3,lo:8,hi:12,r:90,st:5,c:"Handles at mid-chest. Press out until your arms are straight, then come back slowly. Keep your shoulder blades against the pad."},
  {d:"B",n:"Seated dumbbell shoulder press",w0:30,s:3,lo:8,hi:10,r:90,st:5,c:"Weight is per dumbbell. Back against the bench, press overhead, lower to ear level."},
  {d:"B",n:"Dumbbell walking lunge",w0:20,s:3,lo:8,hi:10,r:90,st:5,c:"Weight is per dumbbell. Reps are per leg. Back knee comes close to the floor."},
- {d:"B",n:"Dumbbell lateral raise",w0:10,s:2,lo:12,hi:15,r:60,st:5,c:"Weight is per dumbbell. Raise out to the sides to shoulder height, slight bend in the elbows. Go light, no swinging."},
- {d:"B",n:"Calf raise machine",w0:90,s:2,lo:12,hi:15,r:60,st:10,c:"Full stretch at the bottom, pause 1 second at the top."},
+ {d:"B",n:"Hammer curl",w0:20,s:2,lo:10,hi:15,r:60,st:5,c:"Weight is per dumbbell. Palms face each other. Elbows pinned at your sides, curl up, lower slowly."},
+ {d:"B",n:"Overhead dumbbell triceps extension",w0:25,s:2,lo:10,hi:15,r:60,st:5,c:"One dumbbell held with both hands overhead. Lower it behind your head by bending your elbows, then straighten. Keep elbows pointing up."},
+ {off:1,d:"B",n:"Dumbbell lateral raise",w0:10,s:2,lo:12,hi:15,r:60,st:5,c:"Weight is per dumbbell. Raise out to the sides to shoulder height, slight bend in the elbows. Go light, no swinging."},
+ {off:1,d:"B",n:"Calf raise machine",w0:90,s:2,lo:12,hi:15,r:60,st:10,c:"Full stretch at the bottom, pause 1 second at the top."},
  {d:"D",n:"Dead bug",w0:0,bw:1,s:2,lo:8,hi:12,r:45,st:0,up:"Next time move slower and fully straighten the reaching arm and leg.",c:"Reps are per side. On your back, arms up, knees bent over hips. Press your lower back into the floor, then slowly reach one arm back and the opposite leg out. Return and switch."},
  {d:"D",n:"Bird dog",w0:0,bw:1,s:2,lo:8,hi:12,r:45,st:0,up:"Next time hold each rep for 3 seconds at full reach.",c:"Reps are per side. On hands and knees, reach one arm forward and the opposite leg back until both are level with your back. Hold 2 seconds. Keep your hips square, no twisting."},
  {d:"D",n:"Side plank",w0:0,bw:1,u:"sec",sd:2,s:2,lo:20,hi:40,r:45,st:0,up:"Next time lift your top leg a little, or add 5 seconds.",c:"Time is per side. Elbow under your shoulder, body in a straight line from head to feet. Bend your bottom knee to make it easier."},
@@ -147,23 +151,28 @@ const BASE=[
  {d:"C",n:"Incline dumbbell press",w0:35,s:4,lo:8,hi:12,r:90,st:5,c:"Weight is per dumbbell. Bench at a low incline, about 30°."},
  {d:"C",n:"One-arm dumbbell row",w0:40,s:3,lo:8,hi:12,r:90,st:5,c:"Reps are per arm. Hand and knee on the bench, pull the dumbbell to your hip."},
  {d:"C",n:"Cable face pull",w0:30,s:2,lo:12,hi:15,r:60,st:5,c:"Rope at face height. Pull toward your eyes, elbows high. Good for shoulder health."},
- {d:"C",n:"Hanging knee raise",w0:0,bw:1,s:3,lo:10,hi:15,r:60,st:0,c:"Hang from a bar or use the captain's chair. Bring knees toward your chest without swinging, lower slowly."},
+ {d:"C",n:"Incline dumbbell curl",w0:15,s:2,lo:10,hi:15,r:60,st:5,c:"Weight is per dumbbell. Lie back on a bench set at about 45 degrees, arms hanging straight. Curl up without moving your elbows forward."},
+ {d:"C",n:"Dumbbell skull crusher",w0:15,s:2,lo:10,hi:15,r:60,st:5,c:"Weight is per dumbbell. Lie on a flat bench, arms straight up, palms facing in. Bend at the elbows to lower the dumbbells beside your head, then straighten."},
+ {off:1,d:"C",n:"Hanging knee raise",w0:0,bw:1,s:3,lo:10,hi:15,r:60,st:0,c:"Hang from a bar or use the captain's chair. Bring knees toward your chest without swinging, lower slowly."},
  /* Body-weight versions of A, B, C (m:"bw"). Shown when the Body weight switch is on. About 30 min, no gym. */
  {d:"A",m:"bw",n:"Bodyweight squat",w0:0,bw:1,s:3,lo:15,hi:20,r:45,st:0,up:"Next time pause 2 seconds at the bottom of each rep.",c:"Feet shoulder width, arms out front. Sit back and down until thighs are about level with the floor, then stand up tall."},
  {d:"A",m:"bw",n:"Push-up",w0:0,bw:1,s:3,lo:8,hi:15,r:60,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Hands a bit wider than shoulders, body in a straight line. Chest to about a fist from the floor. Drop to your knees if your form breaks."},
  {d:"A",m:"bw",n:"Backpack row",w0:0,bw:1,s:3,lo:10,hi:15,r:60,st:0,up:"Next time add a little more weight to the bag, or squeeze 2 seconds at the top.",c:"Fill a backpack with books or water bottles. Bend forward with a flat back and pull the bag to your belly button. No bag? Do reverse snow angels lying face down."},
- {d:"A",m:"bw",n:"Reverse lunge",w0:0,bw:1,s:3,lo:8,hi:12,r:45,st:0,up:"Next time go slower and pause with your back knee just off the floor.",c:"Reps are per leg. Step one foot back and lower until both knees are about 90 degrees. Push through your front heel to stand."},
- {d:"A",m:"bw",n:"Plank",w0:0,bw:1,u:"sec",s:3,lo:30,hi:60,r:45,st:0,up:"Next time add 10 seconds.",c:"Elbows under your shoulders, body straight from head to heels. Squeeze your glutes and don't let your hips sag."},
+ {d:"A",m:"bw",n:"Backpack overhead press",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time add a little more weight to the bag.",c:"Hold a loaded backpack by its sides at your chest. Press it straight overhead, then lower slowly. Brace your stomach, no leaning back."},
+ {d:"A",m:"bw",n:"Backpack curl",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add weight to the bag or lower for 3 seconds.",c:"Hold a loaded backpack by the top handle or straps, arms straight. Curl it up to your chest, elbows at your sides, lower slowly."},
+ {d:"A",m:"bw",n:"Chair dip",w0:0,bw:1,s:2,lo:8,hi:15,r:45,st:0,up:"Next time straighten your legs out in front.",c:"Hands on the edge of a sturdy chair behind you, knees bent. Lower until your elbows are about 90 degrees, then push back up. Works your triceps."},
  {d:"B",m:"bw",n:"Single-leg Romanian deadlift",w0:0,bw:1,s:3,lo:8,hi:12,r:45,st:0,up:"Next time hold a backpack or water jug in the opposite hand.",c:"Reps are per leg. Stand on one leg, soft knee. Hinge at the hips and reach toward the floor as your free leg goes back. Flat back. Hold a wall if you wobble."},
- {d:"B",m:"bw",n:"Pike push-up",w0:0,bw:1,s:3,lo:6,hi:12,r:60,st:0,up:"Next time put your feet up on a chair or bed.",c:"Hips high so your body makes an upside-down V. Bend your elbows and lower the top of your head toward the floor, then press back up. Works your shoulders."},
+ {d:"B",m:"bw",n:"Wide push-up",w0:0,bw:1,s:3,lo:8,hi:15,r:60,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Hands wider than shoulders, body in a straight line. Lower your chest toward the floor. Drop to your knees if your form breaks."},
  {d:"B",m:"bw",n:"Reverse snow angel",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time hold 2 seconds with your arms overhead.",c:"Lie face down, arms at your sides, chest and hands just off the floor. Sweep your arms out and overhead like a snow angel, then back. Works your upper back."},
- {d:"B",m:"bw",n:"Split squat",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time put your back foot up on a chair or bed.",c:"Reps are per leg. Stand in a long stride, back heel up. Lower straight down until your back knee is close to the floor, then stand up."},
- {d:"B",m:"bw",n:"Single-leg calf raise",w0:0,bw:1,s:2,lo:12,hi:20,r:30,st:0,up:"Next time stand on a step and let your heel drop below it.",c:"Reps are per leg. Hold a wall for balance. Rise all the way onto your toes, pause 1 second, lower slowly."},
+ {d:"B",m:"bw",n:"Pike push-up",w0:0,bw:1,s:3,lo:6,hi:12,r:60,st:0,up:"Next time put your feet up on a chair or bed.",c:"Hips high so your body makes an upside-down V. Bend your elbows and lower the top of your head toward the floor, then press back up. Works your shoulders."},
+ {d:"B",m:"bw",n:"Towel curl",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time push down harder with your foot.",c:"Reps are per arm. Sit on a chair, towel looped under one foot, ends in your hand. Curl up while your foot pushes down to make it hard."},
+ {d:"B",m:"bw",n:"Close-grip push-up",w0:0,bw:1,s:2,lo:6,hi:12,r:45,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Hands under your shoulders, elbows close to your sides. Lower your chest, then push up. Works your triceps."},
  {d:"C",m:"bw",n:"Step-up",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time use a higher step or hold a backpack.",c:"Reps are per leg. Use a sturdy chair, bench or stairs. Push through the heel on the step to stand up, then step down slowly."},
  {d:"C",m:"bw",n:"Feet-elevated push-up",w0:0,bw:1,s:3,lo:6,hi:12,r:60,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Feet up on a bed or chair, hands on the floor. Body in a straight line. Lower your chest to about a fist from the floor. Use regular push-ups if it's too hard."},
  {d:"C",m:"bw",n:"One-arm backpack row",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time add a little more weight to the bag.",c:"Reps are per arm. One hand and knee on a bed or chair, pull the bag to your hip. No bag? Do reverse snow angels."},
  {d:"C",m:"bw",n:"Prone Y raise",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time hold 3 seconds at the top.",c:"Lie face down, arms overhead in a Y, thumbs up. Lift your arms off the floor by squeezing your shoulder blades, then lower. Good for shoulder health, like face pulls."},
- {d:"C",m:"bw",n:"Lying leg raise",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time go slower on the way down.",c:"On your back, hands under your hips, legs straight. Raise your legs to point at the ceiling, then lower slowly. Keep your lower back on the floor. Bend your knees if it pulls on your back."}
+ {d:"C",m:"bw",n:"Backpack hammer curl",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add weight to the bag.",c:"Hold a loaded backpack by its straps, palms facing in. Curl it up, elbows at your sides, lower slowly."},
+ {d:"C",m:"bw",n:"Backpack triceps extension",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add weight to the bag.",c:"Hold a loaded backpack overhead with both hands. Lower it behind your head by bending your elbows, then straighten."}
 ];
 /* The weekly review can swap an exercise (e.g. no cable machine) by writing plan.swaps {"Old name":{n:"New name",w0,c,...}}. The new one takes the same slot and day. */
 let EX=BASE;
@@ -179,7 +188,7 @@ const mmss=t=>Math.floor(t/60)+":"+pad(t%60);
 let notes=[],lastLiftView=null,firstOpen=-1,lifts=[],cardio=[],plan=null,store=null,ready=false,view=null;
 const draft={};
 let mode="gym";try{mode=localStorage.getItem("wt:mode")==="bw"?"bw":"gym"}catch(e){}
-const inMode=e=>e.d==="D"||(e.m==="bw")===(mode==="bw");
+const inMode=e=>!e.off&&(e.d==="D"||(e.m==="bw")===(mode==="bw"));
 const dayEx=l=>EX.filter(e=>e.d===l&&inMode(e));
 
 /* ---------- storage ---------- */
@@ -297,7 +306,7 @@ function review(text){
   const gap=lastLift?Math.floor((parseD(today())-parseD(lastLift))/864e5):0;
   let stalled=0;const tmp=[];
   for(const e of EX){
-    if(e.bw)continue;
+    if(e.bw||e.off)continue;
     const h=hist(e.n);if(!h.length)continue;
     const last=h[h.length-1],start=nextFor(e).w;let t=start,why="";
     const full=h.filter(x=>x.reps.length>=e.s).slice(-3);
