@@ -111,6 +111,15 @@ async function finishCheck(page) {
     const got = await run(`lifts.slice(${before}).map((x) => x.ex)`), want = await run(`[${a}, ${b}].map((k) => EX[k].n)`);
     if (JSON.stringify([...got].sort()) !== JSON.stringify([...want].sort())) out.push(`${d}: did ${want.join(", ")} but Finish logged ${got.join(", ") || "nothing"}`);
   }
+  // The hold timer must fill the next set, replacing seconds filled in from last time but not ones from today.
+  const hold = await run(`(() => {
+    const d = DAYS.find((d) => dayEx(d).some((e) => e.u === "sec" && e.s > 1)); if (!d) return "ok";
+    const e = dayEx(d).find((e) => e.u === "sec" && e.s > 1), k = EX.indexOf(e); view = d; draft[k] = newDraft(e, nextFor(e), [{ reps: [40, 40], w: 0 }], e.s); render();
+    for (const s of [31, 32]) { tHold = k; tHeld = [s]; endHold(); }
+    const got = draft[k].reps.slice(0, 2).join(), box = [...document.querySelectorAll('[data-r="' + k + '"]')].slice(0, 2).map((i) => i.value).join();
+    return got === "31,32" && box === got ? "ok" : "timer held 31 and 32 sec but the boxes show " + box;
+  })()`);
+  if (hold !== "ok") out.push("Core: " + hold);
   return out;
 }
 
@@ -125,7 +134,7 @@ try {
   if (cur.historyChanged) fails.push("opening the app changed the saved history");
   if (cur.hideOk === false) fails.push("Delete erased a log instead of hiding it, or Undo didn't bring it back");
   for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
-  for (const f of cur.finish) fails.push("Finish on day " + f);
+  for (const f of cur.finish) fails.push("Logging check, day " + f);
   const lifts = seed.lifts.filter((x) => !x.skip);
   const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
   if (unlabeled.length) fails.push(`${unlabeled.length} past logs no longer belong to any day: ${[...new Set(unlabeled)].join(", ")}`);
