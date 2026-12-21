@@ -420,14 +420,15 @@ function review(text){
 }
 function updHTML(){
   const allIn=isLift(view)&&dayEx(view).every(e=>todayOf(e).length);
-  const r=lastUpd;
+  const r=lastUpd,un=r&&r.day===view?shownEx(view).filter(e=>!todayOf(e).length).map(e=>esc(e.n)):[];
+  const miss=un.length?'<p class="meta" style="margin-top:8px">Not logged: '+un.join(", ")+'. If you did any, tap Save on it.</p>':'';
   if(isCore(view))return '<div class="card"><h2>Done for today?</h2><p class="meta">Saves your note. Doesn\'t change your weights.</p>'+
    '<textarea class="note" id="unote" placeholder="How did it feel? (optional)">'+esc(noteDraft)+'</textarea>'+
-   (r?'<div class="res">'+r.changes.map(c=>esc(c)).join("<br>")+'</div>':'')+
+   (r?'<div class="res">'+r.changes.map(c=>esc(c)).join("<br>")+'</div>':'')+miss+
    '<div class="row"><button class="btn" id="upd"><span class="ic">check</span>Finish core day</button></div></div>';
-  return '<div class="card"><h2>Done for today?</h2><p class="meta">'+(allIn?'All saved. Tap Finish to wrap up '+esc(dayName(view))+'.':'Saves your sets and sets next time\'s weights.')+'</p>'+
+  return '<div class="card"><h2>Done for today?</h2><p class="meta">'+(allIn?'All saved. Tap Finish to wrap up '+esc(dayName(view))+'.':'Saves the exercises you changed and sets next time\'s weights. Same as last time? Tap Save on it.')+'</p>'+
    '<textarea class="note" id="unote" placeholder="How did it feel? Anything hurt, too easy or too hard? (optional)">'+esc(noteDraft)+'</textarea>'+
-   (r?'<div class="res">'+(r.lead?esc(r.lead)+'<br>':'')+(r.changes.length?r.changes.map(c=>esc(c)).join("<br>"):"No changes needed. Your weights are on track.")+'</div>'+(r.prev!==undefined&&r.changes.length&&r.p?'<button class="lnk" id="undoplan">Undo these changes</button>':''):'')+
+   (r?'<div class="res">'+(r.lead?esc(r.lead)+'<br>':'')+(r.changes.length?r.changes.map(c=>esc(c)).join("<br>"):"No changes needed. Your weights are on track.")+'</div>'+(r.prev!==undefined&&r.changes.length&&r.p?'<button class="lnk" id="undoplan">Undo these changes</button>':''):'')+miss+
    '<div class="row"><button class="btn" id="upd"><span class="ic">auto_fix_high</span>Finish &amp; update plan</button><button class="btn2" id="skipday"><span class="ic">event_busy</span>Skip this workout</button></div></div>';
 }
 
@@ -634,12 +635,14 @@ function buildLift(k,defLeft){
   return{o};
 }
 function commitLift(k,o){draft[k]=null;if(store.local)store.save("lifts",o);else{lifts.push(o);render();store.save("lifts",o)}}
+/* Finish only saves exercises on screen that you changed or tapped. Reps filled in from last time don't count as done. */
+function saveTouched(l){shownEx(l).forEach(e=>{const k=EX.indexOf(e),dr=draft[k];if(!dr||!dr.touched||(todayOf(e).length&&!dr.again))return;if(!dr.reps.some(r=>r!==""&&+r>0))return;const r=buildLift(k,2);if(r.o)commitLift(k,r.o)})}
 /* ---------- events ---------- */
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
   const d=b.dataset;
   if(d.v){view=d.v==="lift"?(isLift(lastLiftView)?lastLiftView:nextLetter()):d.v;if(isLift(view))lastLiftView=view;render();scrollTo(0,0);return}
-  if(d.left){draft[d.left].left=+d.n;b.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));return}
+  if(d.left){draft[d.left].left=+d.n;draft[d.left].touched=true;b.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));return}
   if(d.rest){startTimer(+d.rest);return}
   if(d.hold){startHold(+d.hold);return}
   if(d.export){doExport(d.export);return}
@@ -662,16 +665,16 @@ document.addEventListener("click",ev=>{
   const np=Object.assign({},plan||{});np.done=(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&x.l!==cur):[]).concat({date:today(),l:cur});store.savePlan(np);
   lastUpd=null;view=nextLetter();render();scrollTo(0,0);return}
   if(b.id==="upd"&&isCore(view)){
-  dayEx(view).forEach(e=>{const k=EX.indexOf(e),dr=draft[k];if(todayOf(e).length&&!(dr&&dr.again))return;if(!dr||!dr.reps.some(r=>r!==""&&+r>0))return;const r=buildLift(k,2);if(r.o)commitLift(k,r.o)});
+  saveTouched(view);
   const txt=($("#unote")?.value||"").trim().slice(0,1000);
   if(!lifts.some(x=>x.date===today()&&wOf(x)===view)&&!txt){lastUpd={changes:["Save or skip at least one Core exercise first."]};render();return}
   if(txt){const no={id:Date.now().toString(36),date:today(),t:Date.now(),text:txt,workout:"D"};if(!store.local)notes.push(no);store.saveNote(no)}
-  noteDraft="";lastUpd={changes:["Core day saved. Don't forget to log your walk in Cardio."]};render();setTimeout(()=>{const u=document.getElementById("upd");u&&u.scrollIntoView({block:"center"})},50);return}
+  noteDraft="";lastUpd={changes:["Core day saved. Don't forget to log your walk in Cardio."],day:view};render();setTimeout(()=>{const u=document.getElementById("upd");u&&u.scrollIntoView({block:"center"})},50);return}
   if(b.id==="undoplan"&&lastUpd&&lastUpd.p){const pv=lastUpd.prev;store.savePlan(Object.assign({},pv||{},{done:lastUpd.p.done||(pv&&pv.done)||[],updated:pv&&pv.updated||0}));lastUpd={changes:["Changes undone. Next time uses the weight each exercise showed when you saved it."]};render();return}
   if(b.id==="upd"){const cur=isLift(view)?view:null;
-  if(cur)dayEx(cur).forEach(e=>{const k=EX.indexOf(e),dr=draft[k];if(todayOf(e).length&&!(dr&&dr.again))return;if(!dr||!dr.reps.some(r=>r!==""&&+r>0))return;const r=buildLift(k,2);if(r.o)commitLift(k,r.o)});
+  if(cur)saveTouched(cur);
   if(cur&&!lifts.some(x=>x.date===today()&&wOf(x)===cur)){lastUpd={changes:["Save or skip at least one "+dayName(cur)+" exercise first."]};render();return}
-  if(!lifts.some(x=>!x.skip)){lastUpd={changes:["Log at least one exercise first."]};render();return}const txt=($("#unote")?.value||"").trim().slice(0,1000);lastUpd=review(txt);lastUpd.prev=plan||null;if(cur)lastUpd.p.done=(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&x.l!==cur):[]).concat({date:today(),l:cur});store.savePlan(lastUpd.p);scrollTo(0,0);if(txt){const no={id:Date.now().toString(36),date:today(),t:Date.now(),text:txt,workout:view};if(!store.local)notes.push(no);store.saveNote(no)}noteDraft="";render();setTimeout(()=>{const u=document.getElementById("upd");u&&u.scrollIntoView({block:"center"})},50);return}
+  if(!lifts.some(x=>!x.skip)){lastUpd={changes:["Log at least one exercise first."]};render();return}const txt=($("#unote")?.value||"").trim().slice(0,1000);lastUpd=review(txt);lastUpd.prev=plan||null;lastUpd.day=cur;if(cur)lastUpd.p.done=(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&x.l!==cur):[]).concat({date:today(),l:cur});store.savePlan(lastUpd.p);scrollTo(0,0);if(txt){const no={id:Date.now().toString(36),date:today(),t:Date.now(),text:txt,workout:view};if(!store.local)notes.push(no);store.saveNote(no)}noteDraft="";render();setTimeout(()=>{const u=document.getElementById("upd");u&&u.scrollIntoView({block:"center"})},50);return}
   if(b.id==="csave"){
     const min=parseInt($("#cmin").value,10);
     const type=draft.c.type==="Other"?String(draft.c.other||"").trim().slice(0,40):draft.c.type;
@@ -765,6 +768,7 @@ document.addEventListener("change",ev=>{
   const t=ev.target;
   if(t.id==="pick"&&isLift(view)){const v=t.value;if(!srcOK(v))return;store.saveLineup(slots().map(x=>x.id===view?{id:x.id,src:v}:x));lastUpd=null;scrollTo(0,0);return}
 });
+document.addEventListener("click",ev=>{const d=ev.target.dataset||{},k=d.r??d.sw??d.w;if(k!=null&&draft[k])draft[k].touched=true});
 document.addEventListener("input",ev=>{
   const t=ev.target,d=t.dataset;
   if(d.w!=null){draft[d.w].w=t.value;draft[d.w].touched=true}
@@ -802,6 +806,7 @@ function startHold(k){const e=EX[k],t=holdTgt(e),ph=[{l:"Get in position",s:5},{
 function endHold(){const k=tHold;tHold=null;clearInterval(tInt);$("#tadd").style.display="none";$("#tstop").textContent="Close";
   if(!tHeld.length){$("#timer").style.display="none";return}
   const v=Math.min(...tHeld),dr=draft[k],j=dr?dr.reps.findIndex(r=>r===""||r==null):-1;
+  if(dr)dr.touched=true;
   $("#tleft").textContent=v+" sec";
   if(j<0){$("#tlbl").textContent="All sets filled. Edit a box to change it";return}
   dr.reps[j]=String(v);const i=document.querySelector('[data-r="'+k+'"][data-j="'+j+'"]');if(i)i.value=v;$("#tlbl").textContent="Put in set "+(j+1);
