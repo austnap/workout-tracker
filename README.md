@@ -37,7 +37,7 @@ To start over in the standalone build, open your browser's developer tools and d
 
 ## How it works
 
-1. **Rotation:** Workouts run in order A, B, C. Tapping **Finish & update plan** saves anything you typed in, sets next time's weights and locks that workout until the other two are done. Saving every exercise without tapping Finish doesn't lock the workout, but it counts as done the next day.
+1. **Rotation:** Workouts run in order A, B, C. Tapping **Finish & update plan** saves anything you typed in, sets next time's weights and locks that workout until the others are done. The card then turns into a confirmation: how many exercises were saved, next time's weights and anything not logged. Saving every exercise without tapping Finish doesn't lock the workout, but it counts as done the next day.
 2. **Weights:** Log the weight you actually used. Changing a set's weight also fills it into the sets below that you haven't changed. A set you changed yourself keeps its weight and shows a dashed outline.
 3. **Progression:** Below the rep range means drop about 10%. In range means keep the weight. Top of the range means add one step, and top of the range with 4 or more reps left means add two. Three workouts with no progress mean drop 10% and build back. Finish also holds weights steady if your note mentions pain or feeling run down, and plans a lighter week every 6th week.
 4. **Opening screen:** The app always opens on your next workout in the rotation.
