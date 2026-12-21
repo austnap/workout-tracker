@@ -108,6 +108,9 @@ async function finishCheck(page) {
     await page.locator(`[data-save="${a}"]`).click();
     await page.locator(`[data-r="${b}"]`).first().fill("8");
     await page.locator("#upd").click();
+    // Finish must show what it did, and still show it after the page redraws.
+    const conf = await run(`(() => { render(); const f = document.getElementById("fin"); return f ? f.textContent : ""; })()`);
+    if (!/finished/.test(conf) || !/2 of \d+ exercises saved/.test(conf)) out.push(`${d}: no clear confirmation after Finish`);
     const got = await run(`lifts.slice(${before}).map((x) => x.ex)`), want = await run(`[${a}, ${b}].map((k) => EX[k].n)`);
     if (JSON.stringify([...got].sort()) !== JSON.stringify([...want].sort())) out.push(`${d}: did ${want.join(", ")} but Finish logged ${got.join(", ") || "nothing"}`);
   }
