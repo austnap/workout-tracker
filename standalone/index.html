@@ -45,7 +45,7 @@ header p{margin:6px 0 0;color:var(--on-surface-v);font-size:14px;line-height:20p
 textarea.code{min-height:220px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;line-height:22px}
 .pills button{flex:0 0 auto;height:40px;padding:0 14px;border-radius:20px;background:#141414;border:1px solid #2a2a2a;color:#fff;font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .pills button[aria-selected=true]{background:#fff;color:#000;border-color:#fff}
-.pills .dot{width:18px;height:18px;border-radius:50%;border:2px solid #3a3a3a;display:inline-grid;place-items:center}
+.pills .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #3a3a3a;display:inline-grid;place-items:center}
 .pills button.lk{color:#8a8a8a}.pills button.lk[aria-selected=true]{color:#000}
 @media (max-width:519px){.pills .pw{display:none}.pills button{gap:8px;font-size:15px}}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:8px 0 4px;border-radius:24px;background:#141414;border:1px solid #2a2a2a}
@@ -139,14 +139,19 @@ const BASE=[
  {d:"A",n:"Dumbbell bench press",w0:40,s:3,lo:8,hi:10,r:120,st:5,c:"Weight is per dumbbell. Shoulder blades pinched back, lower to chest level, press up and slightly in."},
  {d:"A",n:"Seated cable row",w0:90,s:3,lo:10,hi:12,r:90,st:5,c:"Sit tall, pull the handle to your belly button, squeeze your shoulder blades. Don't rock back."},
  {d:"A",n:"Leg curl machine",w0:60,s:2,lo:10,hi:15,r:90,st:5,c:"Take about 2 seconds on the way back."},
- {d:"A",n:"Barbell curl (fixed bar)",w0:50,s:2,lo:10,hi:15,r:60,st:5,c:"Standing, close grip on a fixed-weight bar. Pair with pushdowns: curls, then pushdowns, then rest. Elbows pinned at your sides, no swinging."},
+ {d:"A",n:"Reverse pec deck",w0:50,s:2,lo:12,hi:15,r:60,st:5,c:"Rear delt machine. Handles at shoulder height, arms nearly straight. Open your arms back until they line up with your body, squeeze, return slowly."},
+ {off:1,d:"A",n:"Barbell curl (fixed bar)",w0:50,s:2,lo:10,hi:15,r:60,st:5,c:"Standing, close grip on a fixed-weight bar. Pair with pushdowns: curls, then pushdowns, then rest. Elbows pinned at your sides, no swinging."},
+ {d:"A",n:"Preacher curl",w0:40,s:2,lo:10,hi:15,r:60,st:5,c:"Machine or EZ bar on the preacher bench. Back of your arms flat on the pad. Curl up, then lower slowly until your arms are almost straight."},
  {d:"A",n:"Triceps pushdown",w0:40,s:2,lo:10,hi:15,r:60,st:5,c:"Rope or bar. Elbows pinned at your sides, push down until your arms are straight."},
  {d:"B",n:"Dumbbell Romanian deadlift",w0:40,s:3,lo:8,hi:10,r:120,st:5,c:"Weight is per dumbbell. Soft knees, push hips back, dumbbells slide down your thighs to mid shin. Flat back. Stand up by squeezing your glutes."},
  {d:"B",n:"Lat pulldown",w0:90,s:3,lo:8,hi:12,r:90,st:5,c:"Hands a bit wider than shoulders. Pull the bar to your upper chest, elbows down and back."},
+ {d:"B",n:"Machine chest press",w0:60,s:3,lo:8,hi:12,r:90,st:5,c:"Handles at mid-chest. Press out until your arms are straight, then come back slowly. Keep your shoulder blades against the pad."},
  {d:"B",n:"Seated dumbbell shoulder press",w0:30,s:3,lo:8,hi:10,r:90,st:5,c:"Weight is per dumbbell. Back against the bench, press overhead, lower to ear level."},
  {d:"B",n:"Dumbbell walking lunge",w0:20,s:3,lo:8,hi:10,r:90,st:5,c:"Weight is per dumbbell. Reps are per leg. Back knee comes close to the floor."},
- {d:"B",n:"Dumbbell lateral raise",w0:10,s:2,lo:12,hi:15,r:60,st:5,c:"Weight is per dumbbell. Raise out to the sides to shoulder height, slight bend in the elbows. Go light, no swinging."},
- {d:"B",n:"Calf raise machine",w0:90,s:2,lo:12,hi:15,r:60,st:10,c:"Full stretch at the bottom, pause 1 second at the top."},
+ {d:"B",n:"Hammer curl",w0:20,s:2,lo:10,hi:15,r:60,st:5,c:"Weight is per dumbbell. Palms face each other. Elbows pinned at your sides, curl up, lower slowly."},
+ {d:"B",n:"Overhead dumbbell triceps extension",w0:25,s:2,lo:10,hi:15,r:60,st:5,c:"One dumbbell held with both hands overhead. Lower it behind your head by bending your elbows, then straighten. Keep elbows pointing up."},
+ {off:1,d:"B",n:"Dumbbell lateral raise",w0:10,s:2,lo:12,hi:15,r:60,st:5,c:"Weight is per dumbbell. Raise out to the sides to shoulder height, slight bend in the elbows. Go light, no swinging."},
+ {off:1,d:"B",n:"Calf raise machine",w0:90,s:2,lo:12,hi:15,r:60,st:10,c:"Full stretch at the bottom, pause 1 second at the top."},
  {d:"D",n:"Dead bug",w0:0,bw:1,s:2,lo:8,hi:12,r:45,st:0,up:"Next time move slower and fully straighten the reaching arm and leg.",c:"Reps are per side. On your back, arms up, knees bent over hips. Press your lower back into the floor, then slowly reach one arm back and the opposite leg out. Return and switch."},
  {d:"D",n:"Bird dog",w0:0,bw:1,s:2,lo:8,hi:12,r:45,st:0,up:"Next time hold each rep for 3 seconds at full reach.",c:"Reps are per side. On hands and knees, reach one arm forward and the opposite leg back until both are level with your back. Hold 2 seconds. Keep your hips square, no twisting."},
  {d:"D",n:"Side plank",w0:0,bw:1,u:"sec",sd:2,s:2,lo:20,hi:40,r:45,st:0,up:"Next time lift your top leg a little, or add 5 seconds.",c:"Time is per side. Elbow under your shoulder, body in a straight line from head to feet. Bend your bottom knee to make it easier."},
@@ -156,23 +161,40 @@ const BASE=[
  {d:"C",n:"Incline dumbbell press",w0:35,s:4,lo:8,hi:12,r:90,st:5,c:"Weight is per dumbbell. Bench at a low incline, about 30°."},
  {d:"C",n:"One-arm dumbbell row",w0:40,s:3,lo:8,hi:12,r:90,st:5,c:"Reps are per arm. Hand and knee on the bench, pull the dumbbell to your hip."},
  {d:"C",n:"Cable face pull",w0:30,s:2,lo:12,hi:15,r:60,st:5,c:"Rope at face height. Pull toward your eyes, elbows high. Good for shoulder health."},
- {d:"C",n:"Hanging knee raise",w0:0,bw:1,s:3,lo:10,hi:15,r:60,st:0,c:"Hang from a bar or use the captain's chair. Bring knees toward your chest without swinging, lower slowly."},
- /* Body-weight versions of A, B, C (m:"bw"). Shown when the Body weight switch is on. About 30 min, no gym. */
+ {d:"C",n:"Incline dumbbell curl",w0:15,s:2,lo:10,hi:15,r:60,st:5,c:"Weight is per dumbbell. Lie back on a bench set at about 45 degrees, arms hanging straight. Curl up without moving your elbows forward."},
+ {d:"C",n:"Dumbbell skull crusher",w0:15,s:2,lo:10,hi:15,r:60,st:5,c:"Weight is per dumbbell. Lie on a flat bench, arms straight up, palms facing in. Bend at the elbows to lower the dumbbells beside your head, then straighten."},
+ {d:"E",n:"Bulgarian split squat",w0:15,s:3,lo:8,hi:12,r:90,st:5,c:"Weight is per dumbbell. Reps are per leg. Back foot up on a bench, front foot a big step forward. Lower until your back knee is close to the floor, then stand up."},
+ {d:"E",n:"Pec deck fly",w0:70,s:3,lo:10,hi:15,r:60,st:5,c:"Handles at chest height, slight bend in the elbows. Bring your arms together in front of you, squeeze, open slowly."},
+ {d:"E",n:"Chest-supported dumbbell row",w0:30,s:3,lo:8,hi:12,r:90,st:5,c:"Weight is per dumbbell. Lie chest down on a bench set at about 30 degrees. Pull the dumbbells to your sides, squeeze your shoulder blades, lower slowly."},
+ {d:"E",n:"Cable lateral raise",w0:10,s:2,lo:12,hi:15,r:60,st:5,c:"One arm at a time. Handle at the low pulley, cable across your body. Raise your arm out to the side to shoulder height, lower slowly."},
+ {d:"E",n:"Cable curl",w0:30,s:2,lo:10,hi:15,r:60,st:5,c:"Straight bar at the low pulley. Elbows pinned at your sides, curl up, lower slowly."},
+ {d:"E",n:"Cable overhead triceps extension",w0:30,s:2,lo:10,hi:15,r:60,st:5,c:"Rope at the low pulley, face away from the machine with the rope behind your head. Straighten your arms overhead, then bend slowly."},
+ {off:1,d:"C",n:"Hanging knee raise",w0:0,bw:1,s:3,lo:10,hi:15,r:60,st:0,c:"Hang from a bar or use the captain's chair. Bring knees toward your chest without swinging, lower slowly."},
+ /* Body-weight versions of the lift days (m:"bw"). Shown when the Body weight switch is on. About 30 min, no gym. */
  {d:"A",m:"bw",n:"Bodyweight squat",w0:0,bw:1,s:3,lo:15,hi:20,r:45,st:0,up:"Next time pause 2 seconds at the bottom of each rep.",c:"Feet shoulder width, arms out front. Sit back and down until thighs are about level with the floor, then stand up tall."},
  {d:"A",m:"bw",n:"Push-up",w0:0,bw:1,s:3,lo:8,hi:15,r:60,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Hands a bit wider than shoulders, body in a straight line. Chest to about a fist from the floor. Drop to your knees if your form breaks."},
  {d:"A",m:"bw",n:"Backpack row",w0:0,bw:1,s:3,lo:10,hi:15,r:60,st:0,up:"Next time add a little more weight to the bag, or squeeze 2 seconds at the top.",c:"Fill a backpack with books or water bottles. Bend forward with a flat back and pull the bag to your belly button. No bag? Do reverse snow angels lying face down."},
- {d:"A",m:"bw",n:"Reverse lunge",w0:0,bw:1,s:3,lo:8,hi:12,r:45,st:0,up:"Next time go slower and pause with your back knee just off the floor.",c:"Reps are per leg. Step one foot back and lower until both knees are about 90 degrees. Push through your front heel to stand."},
- {d:"A",m:"bw",n:"Plank",w0:0,bw:1,u:"sec",s:3,lo:30,hi:60,r:45,st:0,up:"Next time add 10 seconds.",c:"Elbows under your shoulders, body straight from head to heels. Squeeze your glutes and don't let your hips sag."},
+ {d:"A",m:"bw",n:"Backpack overhead press",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time add a little more weight to the bag.",c:"Hold a loaded backpack by its sides at your chest. Press it straight overhead, then lower slowly. Brace your stomach, no leaning back."},
+ {d:"A",m:"bw",n:"Backpack curl",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add weight to the bag or lower for 3 seconds.",c:"Hold a loaded backpack by the top handle or straps, arms straight. Curl it up to your chest, elbows at your sides, lower slowly."},
+ {d:"A",m:"bw",n:"Chair dip",w0:0,bw:1,s:2,lo:8,hi:15,r:45,st:0,up:"Next time straighten your legs out in front.",c:"Hands on the edge of a sturdy chair behind you, knees bent. Lower until your elbows are about 90 degrees, then push back up. Works your triceps."},
  {d:"B",m:"bw",n:"Single-leg Romanian deadlift",w0:0,bw:1,s:3,lo:8,hi:12,r:45,st:0,up:"Next time hold a backpack or water jug in the opposite hand.",c:"Reps are per leg. Stand on one leg, soft knee. Hinge at the hips and reach toward the floor as your free leg goes back. Flat back. Hold a wall if you wobble."},
- {d:"B",m:"bw",n:"Pike push-up",w0:0,bw:1,s:3,lo:6,hi:12,r:60,st:0,up:"Next time put your feet up on a chair or bed.",c:"Hips high so your body makes an upside-down V. Bend your elbows and lower the top of your head toward the floor, then press back up. Works your shoulders."},
+ {d:"B",m:"bw",n:"Wide push-up",w0:0,bw:1,s:3,lo:8,hi:15,r:60,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Hands wider than shoulders, body in a straight line. Lower your chest toward the floor. Drop to your knees if your form breaks."},
  {d:"B",m:"bw",n:"Reverse snow angel",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time hold 2 seconds with your arms overhead.",c:"Lie face down, arms at your sides, chest and hands just off the floor. Sweep your arms out and overhead like a snow angel, then back. Works your upper back."},
- {d:"B",m:"bw",n:"Split squat",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time put your back foot up on a chair or bed.",c:"Reps are per leg. Stand in a long stride, back heel up. Lower straight down until your back knee is close to the floor, then stand up."},
- {d:"B",m:"bw",n:"Single-leg calf raise",w0:0,bw:1,s:2,lo:12,hi:20,r:30,st:0,up:"Next time stand on a step and let your heel drop below it.",c:"Reps are per leg. Hold a wall for balance. Rise all the way onto your toes, pause 1 second, lower slowly."},
+ {d:"B",m:"bw",n:"Pike push-up",w0:0,bw:1,s:3,lo:6,hi:12,r:60,st:0,up:"Next time put your feet up on a chair or bed.",c:"Hips high so your body makes an upside-down V. Bend your elbows and lower the top of your head toward the floor, then press back up. Works your shoulders."},
+ {d:"B",m:"bw",n:"Towel curl",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time push down harder with your foot.",c:"Reps are per arm. Sit on a chair, towel looped under one foot, ends in your hand. Curl up while your foot pushes down to make it hard."},
+ {d:"B",m:"bw",n:"Close-grip push-up",w0:0,bw:1,s:2,lo:6,hi:12,r:45,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Hands under your shoulders, elbows close to your sides. Lower your chest, then push up. Works your triceps."},
  {d:"C",m:"bw",n:"Step-up",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time use a higher step or hold a backpack.",c:"Reps are per leg. Use a sturdy chair, bench or stairs. Push through the heel on the step to stand up, then step down slowly."},
  {d:"C",m:"bw",n:"Feet-elevated push-up",w0:0,bw:1,s:3,lo:6,hi:12,r:60,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Feet up on a bed or chair, hands on the floor. Body in a straight line. Lower your chest to about a fist from the floor. Use regular push-ups if it's too hard."},
  {d:"C",m:"bw",n:"One-arm backpack row",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time add a little more weight to the bag.",c:"Reps are per arm. One hand and knee on a bed or chair, pull the bag to your hip. No bag? Do reverse snow angels."},
  {d:"C",m:"bw",n:"Prone Y raise",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time hold 3 seconds at the top.",c:"Lie face down, arms overhead in a Y, thumbs up. Lift your arms off the floor by squeezing your shoulder blades, then lower. Good for shoulder health, like face pulls."},
- {d:"C",m:"bw",n:"Lying leg raise",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time go slower on the way down.",c:"On your back, hands under your hips, legs straight. Raise your legs to point at the ceiling, then lower slowly. Keep your lower back on the floor. Bend your knees if it pulls on your back."}
+ {d:"C",m:"bw",n:"Backpack hammer curl",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add weight to the bag.",c:"Hold a loaded backpack by its straps, palms facing in. Curl it up, elbows at your sides, lower slowly."},
+ {d:"C",m:"bw",n:"Backpack triceps extension",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add weight to the bag.",c:"Hold a loaded backpack overhead with both hands. Lower it behind your head by bending your elbows, then straighten."},
+ {d:"E",m:"bw",n:"Chair split squat",w0:0,bw:1,s:3,lo:8,hi:12,r:45,st:0,up:"Next time hold a backpack.",c:"Reps are per leg. Back foot up on a chair or bed, front foot a big step forward. Lower until your back knee is close to the floor, then stand up."},
+ {d:"E",m:"bw",n:"Slow push-up",w0:0,bw:1,s:3,lo:6,hi:12,r:60,st:0,up:"Next time pause 1 second at the bottom.",c:"Regular push-up, but take 3 seconds to lower and 1 second to push up."},
+ {d:"E",m:"bw",n:"Superman pull",w0:0,bw:1,s:3,lo:10,hi:15,r:45,st:0,up:"Next time hold 2 seconds at the bottom of each pull.",c:"Lie face down, arms overhead, chest just off the floor. Pull your elbows down to your sides like a pull-up, squeeze your back, reach out again."},
+ {d:"E",m:"bw",n:"Backpack front raise",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add a little weight to the bag.",c:"Hold a loaded backpack in front of your thighs with both hands. Raise it with straight arms to shoulder height, lower slowly."},
+ {d:"E",m:"bw",n:"Backpack reverse-grip curl",w0:0,bw:1,s:2,lo:10,hi:15,r:45,st:0,up:"Next time add weight to the bag.",c:"Hold a loaded backpack by its straps, palms facing down. Curl it up, elbows at your sides, lower slowly."},
+ {d:"E",m:"bw",n:"Diamond push-up",w0:0,bw:1,s:2,lo:5,hi:12,r:45,st:0,up:"Next time lower slowly, 3 seconds down.",c:"Hands together under your chest, thumbs and fingers touching. Lower your chest to your hands, push up. Drop to your knees if needed. Works your triceps."}
 ];
 /* The weekly review can swap an exercise (e.g. no cable machine) by writing plan.swaps {"Old name":{n:"New name",w0,c,...}}. The new one takes the same slot and day. */
 let EX=BASE;
@@ -192,7 +214,7 @@ const mmss=t=>Math.floor(t/60)+":"+pad(t%60);
 let notes=[],lastLiftView=null,firstOpen=-1,lifts=[],cardio=[],plan=null,store=null,ready=false,view=null;
 const draft={};
 let mode="gym";try{mode=localStorage.getItem("wt:mode")==="bw"?"bw":"gym"}catch(e){}
-const inMode=e=>!!e.wk||e.d==="D"||(e.m==="bw")===(mode==="bw");
+const inMode=e=>!e.off&&(!!e.wk||e.d==="D"||(e.m==="bw")===(mode==="bw"));
 const dayEx=l=>EX.filter(e=>e.d===l&&inMode(e));
 
 /* ---------- storage ---------- */
@@ -278,16 +300,16 @@ function week(){
 }
 const letterOf=ex=>{const e=BASE.find(x=>x.n===ex)||EX.find(x=>x.n===ex);return e?e.d:null};
 const wOf=x=>x.wk||letterOf(x.ex);
-const wName=l=>["A","B","C","D"].includes(l)?"Workout "+l:(cw(l)?cw(l).name:"Custom workout");
+const wName=l=>DAYS.includes(l)?nm(l):(cw(l)?cw(l).name:"Custom workout");
 const todayOf=e=>lifts.filter(x=>x.ex===e.n&&x.date===today()&&(x.wk||"")===(e.wk||""));
 function rotation(){
   // sessions in order: one per date+letter; a letter is "done this round" until all three are done
   const seen={},order=[];
-  lifts.slice().sort((a,b)=>a.t-b.t).forEach(x=>{const l=wOf(x);if(!["A","B","C"].includes(l))return;const key=x.date+l;if(!seen[key]){seen[key]=1;order.push({l,date:x.date})}});
-  const fin=new Set(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&["A","B","C"].includes(x.l)).map(x=>x.l):[]);
+  lifts.slice().sort((a,b)=>a.t-b.t).forEach(x=>{const l=wOf(x);if(!LIFTS.includes(l))return;const key=x.date+l;if(!seen[key]){seen[key]=1;order.push({l,date:x.date})}});
+  const fin=new Set(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&LIFTS.includes(x.l)).map(x=>x.l):[]);
   fin.forEach(l=>{if(!order.some(o=>o.date===today()&&o.l===l))order.push({l,date:today()})});
   let round=new Set(),last=null;
-  for(const o of order){if(o.date===today()&&!fin.has(o.l))continue;round.add(o.l);last=o.l;if(round.size===3)round=new Set()}
+  for(const o of order){if(o.date===today()&&!fin.has(o.l))continue;round.add(o.l);last=o.l;if(round.size===LIFTS.length)round=new Set()}
   const todayL=[...new Set(order.filter(o=>o.date===today()&&!fin.has(o.l)).map(o=>o.l))];
   return{round,last,todayL};
 }
@@ -295,8 +317,8 @@ function locked(l){const r=rotation();return r.round.has(l)&&!r.todayL.includes(
 function nextLetter(){
   const r=rotation();
   if(r.todayL.length)return r.todayL[r.todayL.length-1];
-  const seq=["A","B","C"],start=r.last?(seq.indexOf(r.last)+1)%3:0;
-  for(let i=0;i<3;i++){const l=seq[(start+i)%3];if(!r.round.has(l))return l}
+  const seq=LIFTS,start=r.last?(seq.indexOf(r.last)+1)%seq.length:0;
+  for(let i=0;i<seq.length;i++){const l=seq[(start+i)%seq.length];if(!r.round.has(l))return l}
   return"A";
 }
 function weekMinutes(){
@@ -322,7 +344,7 @@ function review(text){
   const gap=lastLift?Math.floor((parseD(today())-parseD(lastLift))/864e5):0;
   let stalled=0;const tmp=[];
   for(const e of EX){
-    if(e.bw)continue;
+    if(e.bw||e.off)continue;
     const h=hist(e.n);if(!h.length)continue;
     const last=h[h.length-1],start=nextFor(e).w;let t=start,why="";
     const full=h.filter(x=>x.reps.length>=e.s).slice(-3);
@@ -357,7 +379,7 @@ function updHTML(){
   return '<div class="card"><h2>Done for today?</h2><p class="meta">'+(allIn?'All saved. Tap Finish to wrap up '+esc(wName(view))+'.':'Saves your sets and sets next time\'s weights.')+'</p>'+
    '<textarea class="note" id="unote" placeholder="How did it feel? Anything hurt, too easy or too hard? (optional)">'+esc(noteDraft)+'</textarea>'+
    (r?'<div class="res">'+(r.lead?esc(r.lead)+'<br>':'')+(r.changes.length?r.changes.map(c=>esc(c)).join("<br>"):"No changes needed. Your weights are on track.")+'</div>':'')+
-   '<div class="row"><button class="btn" id="upd"><span class="ic">auto_fix_high</span>Finish &amp; update plan</button></div></div>';
+   '<div class="row"><button class="btn" id="upd"><span class="ic">auto_fix_high</span>Finish &amp; update plan</button><button class="btn2" id="skipday"><span class="ic">event_busy</span>Skip this workout</button></div></div>';
 }
 
 function logHTML(){
@@ -387,7 +409,10 @@ function logHTML(){
   return h;
 }
 /* ---------- render ---------- */
-const isLift=v=>["A","B","C","D"].includes(v)||!!cw(v);
+const LIFTS=["A","B","C","E"],DAYS=["A","B","C","E","D"];
+const lbl=l=>l==="E"?"D":l==="D"?"Core":l;
+const nm=l=>l==="D"?"Core day":"Workout "+lbl(l);
+const isLift=v=>DAYS.includes(v)||!!cw(v);
 const unit=e=>e.u==="sec"?"sec":"reps";
 const holdTgt=e=>{const x=hist(e.n).filter(x=>!x.skip&&x.reps&&x.reps.length).pop(),m=x?Math.max(...x.reps.map(Number).filter(n=>n>0)):0;return m>0?Math.min(e.hi,Math.max(e.lo,m)):e.lo};
 const bwStr=(e,x)=>x.reps.join(", ")+" "+unit(e);
@@ -396,8 +421,8 @@ function setTabs(){
   const p=$("#pills");
   if(!isLift(view)&&view!=="add"){p.style.display="none";p.innerHTML="";return}
   p.style.display="";
-  p.innerHTML=["A","B","C","D"].concat(customs.map(c=>c.id)).map(l=>{const ex=dayEx(l),ok=ex.length&&ex.every(e=>todayOf(e).length),cu=cw(l);
-    const lk=!cu&&locked(l);return '<button role="tab" aria-label="'+esc(wName(l))+'" data-v="'+esc(l)+'" aria-selected="'+(l===view)+'"'+(lk?' class="lk"':'')+'><span class="dot'+(ok||lk?' ok':'')+'">'+(ok?'<span class="ic">check</span>':lk?'<span class="ic">lock</span>':'')+'</span>'+(cu?'<span class="cn">'+esc(cu.name)+'</span>':'<span class="pw">Workout </span>'+l)+'</button>'}).join("")+
+  p.innerHTML=DAYS.concat(customs.map(c=>c.id)).map(l=>{const ex=dayEx(l),ok=ex.length&&ex.every(e=>todayOf(e).length),cu=cw(l);
+    const lk=!cu&&locked(l);return '<button role="tab" aria-label="'+esc(wName(l))+'" data-v="'+esc(l)+'" aria-selected="'+(l===view)+'"'+(lk?' class="lk"':'')+'><span class="dot'+(ok||lk?' ok':'')+'">'+(ok?'<span class="ic">check</span>':lk?'<span class="ic">lock</span>':'')+'</span>'+(cu?'<span class="cn">'+esc(cu.name)+'</span>':(l==="D"?"":'<span class="pw">Workout </span>')+lbl(l))+'</button>'}).join("")+
     '<button role="tab" class="add" data-v="add" aria-label="Add a workout" aria-selected="'+(view==="add")+'"><span class="ic">add</span>Add</button>';
   const sel=p.querySelector('[aria-selected="true"]');if(sel&&sel.scrollIntoView)try{sel.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}
 }
@@ -417,7 +442,7 @@ function render(){
   if(!isLift(view))view=nextLetter();
   const cu=cw(view);
   let lockNote="";
-  if(!cu&&locked(view)){const left=["A","B","C"].filter(l=>l!==view&&!rotation().round.has(l));lockNote='<div class="card"><h2 style="display:flex;align-items:center;gap:8px"><span class="ic" style="color:var(--primary)">lock</span>Done this round</h2><p class="meta" style="margin:6px 0 0">Up next in the A, B, C order: '+left.map(l=>"Workout "+l).join(" or ")+'. You can still do this one if you want.</p></div>'}
+  if(!cu&&locked(view)){const left=LIFTS.filter(l=>l!==view&&!rotation().round.has(l));lockNote='<div class="card"><h2 style="display:flex;align-items:center;gap:8px"><span class="ic" style="color:var(--primary)">lock</span>Done this round</h2><p class="meta" style="margin:6px 0 0">Up next: '+left.map(nm).join(" or ")+'. You can still do this one if you want.</p></div>'}
   $("#title").textContent=wName(view);
   const exs=dayEx(view),doneN=exs.filter(e=>todayOf(e).length).length;
   firstOpen=EX.indexOf(exs.find(e=>!todayOf(e).length));
@@ -430,7 +455,7 @@ function render(){
   if(cu){m.innerHTML=stats+note+(cu.warm?'<div class="card"><details><summary><h2 style="display:inline">Warmup</h2></summary><ol>'+String(cu.warm).split(";").map(x=>x.trim()).filter(Boolean).map(x=>"<li>"+esc(x)+"</li>").join("")+'</ol></details></div>':'')+'<div class="sec">Exercises</div>'+exs.map(cardHTML).join("")+(cu.finish?'<div class="card"><h2>Finish</h2><p class="meta">'+esc(cu.finish)+'</p></div>':'')+updHTML();return}
   m.innerHTML=tog+lockNote+stats+note+(view==="D"?'<div class="card"><h2>Light core + walk</h2><p class="meta">Walk 30–45 min, easy pace. Go slow and keep your lower back flat.</p></div>':mode==="bw"?bwWarmHTML():warmHTML())+'<div class="sec">Exercises</div>'+dayEx(view).map(cardHTML).join("")+
    (view==="D"?'<div class="card"><h2>Walk · 30–45 min</h2><p class="meta">Easy pace. Log it in Cardio as Walk so it counts toward your 150 minutes.</p><div class="row"><button class="btn2" data-v="cardio"><span class="ic">directions_walk</span>Log walk</button></div></div>':
-   mode==="bw"?'<div class="card"><h2>Finisher · optional</h2><p class="meta">A 15–20 min brisk walk outside. Log it in Cardio. Body-weight days never change your gym weights, and they count for Workout '+view+' in the A, B, C order.</p></div>':
+   mode==="bw"?'<div class="card"><h2>Finisher · optional</h2><p class="meta">A 15–20 min brisk walk outside. Log it in Cardio. Body-weight days never change your gym weights, and they count for '+nm(view)+' in the order.</p></div>':
    '<div class="card"><h2>Finisher · optional</h2><p class="meta">'+(view==='C'?'':'Plank 3 × '+Math.min(60,25+5*w)+' sec. Then a ')+(view==='C'?'A ':'')+'10–15 min incline walk. Log it in Cardio. Skip it if you\'re short on time; nothing else changes.</p></div>')+updHTML();
 }
 function bwWarmHTML(){
@@ -479,9 +504,9 @@ function cardioHTML(w){
 }
 function guideHTML(){
   const R=[["Too heavy","Drop 10%"],["Right","Same weight"],["Top of range","Add 5–10 lb"],["Way too easy","Add 10–20 lb"],["Stuck 3 times","Drop 10%"],["Skipped","No change"]];
-  return '<div class="card"><h2>Your week</h2><ul><li><strong>Mon, Wed, Fri:</strong> Workout A, B, C + walk</li><li><strong>Tue, Thu, Sat:</strong> walk, or Workout D (core) + walk</li><li><strong>Sun:</strong> rest</li></ul></div>'+
-  '<div class="card"><h2>The order</h2><ul><li>A, B, C in order works best.</li><li>A finished one shows a lock until the other two are done, but you can still open it.</li><li>Missed a day? Do the next one.</li></ul></div>'+
-  '<div class="card"><h2>Your own workouts</h2><p class="meta">Tap <strong>Add</strong> at the end of the workout list. Copy the request, send it to Claude, then paste what Claude writes back. It shows up next to A, B, C and D.</p></div>'+
+  return '<div class="card"><h2>Your week</h2><ul><li><strong>Mon, Tue:</strong> Workout A, B + walk</li><li><strong>Wed:</strong> Core + walk</li><li><strong>Thu, Fri:</strong> Workout C, D + walk</li><li><strong>Sat:</strong> Core + walk</li><li><strong>Sun:</strong> rest</li></ul></div>'+
+  '<div class="card"><h2>The order</h2><ul><li>A, B, C, D in order works best.</li><li>A finished one shows a lock until the other three are done, but you can still open it.</li><li>Can\'t make it? Tap Skip this workout. It counts as done.</li></ul></div>'+
+  '<div class="card"><h2>Your own workouts</h2><p class="meta">Tap <strong>Add</strong> at the end of the workout list. Copy the request, send it to Claude, then paste what Claude writes back. It shows up next to your other workouts.</p></div>'+
   '<div class="card"><h2>No gym?</h2><p class="meta">Tap <strong>Body weight</strong> at the top of a workout. 30 min, counts the same.</p></div>'+
   '<div class="card"><h2>Each exercise</h2><ol><li>Lift the weight shown.</li><li>Type your reps and how many you had left.</li><li>Tap Save.</li></ol></div>'+
   '<div class="card"><h2>The rules it uses</h2><div class="hist">'+R.map(r=>'<div><strong style="color:var(--on-surface)">'+r[0]+'</strong><span style="text-align:right">'+r[1]+'</span></div>').join("")+'</div></div>';
@@ -522,6 +547,11 @@ document.addEventListener("click",ev=>{
   if(d.skip){const k=+d.skip,e=EX[k];const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,date:today(),t:Date.now(),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};if(e.wk)o.wk=e.wk;if(draft[k])draft[k].again=false;if(store.local)store.save("lifts",o);else{lifts.push(o);render();store.save("lifts",o)}return}
   if(d.del){const o=lifts.find(x=>x.id===d.del);if(o){lifts=lifts.filter(x=>x!==o);render();store.local?store.del("lifts",o):store.del("lifts",o)}return}
   if(d.ctype){draft.c.type=d.ctype;render();if(d.ctype==="Other"){const o=document.getElementById("cother");o&&o.focus()}return}
+  if(b.id==="skipday"&&isLift(view)&&view!=="D"){
+  if(!b.dataset.sure){b.dataset.sure="1";b.innerHTML='<span class="ic">warning</span>Tap again to skip';return}
+  const cur=view;dayEx(cur).forEach(e=>{if(todayOf(e).length)return;const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,date:today(),t:Date.now(),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};if(store.local)store.save("lifts",o);else{lifts.push(o);store.save("lifts",o)}});
+  const np=Object.assign({},plan||{});np.done=(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&x.l!==cur):[]).concat({date:today(),l:cur});store.savePlan(np);
+  lastUpd=null;view=nextLetter();render();scrollTo(0,0);return}
   if(b.id==="upd"&&view==="D"){
   EX.forEach((e,k)=>{if(e.d!=="D")return;const dr=draft[k];if(todayOf(e).length&&!(dr&&dr.again))return;if(!dr||!dr.reps.some(r=>r!==""&&+r>0))return;const r=buildLift(k,2);if(r.o)commitLift(k,r.o)});
   const txt=($("#unote")?.value||"").trim().slice(0,1000);
