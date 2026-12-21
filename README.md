@@ -42,3 +42,14 @@ To start over in the standalone build, open your browser's developer tools and d
 3. **Progression:** Below the rep range means drop about 10%. In range means keep the weight. Top of the range means add one step, and top of the range with 4 or more reps left means add two. Three workouts with no progress mean drop 10% and build back. Finish also holds weights steady if your note mentions pain or feeling run down, and plans a lighter week every 6th week.
 4. **Opening screen:** The app always opens on your next workout in the rotation.
 5. **Workout D:** A light core day (about 15 min, all bodyweight) to pair with a 30–45 min walk on an off day. It sits outside the A, B, C rotation, never locks and never changes your lifting weights. Log the walk in Cardio as **Walk**.
+
+## Safety net
+
+- **Export:** the Guide tab has a **Your data** card with **Download** and **Copy**. The file holds every lift log, cardio entry, note, custom workout, the days lineup and the plan.
+- **Daily backup:** a scheduled run saves all site data to a private repo every night with `tools/weekly-review/fs.mjs backup`, then writes the time with `fs.mjs stamp`. The Guide tab shows it as "Last backup". The backup refuses to overwrite itself if a lot of history suddenly vanished.
+- **Replay:** `tools/replay/replay.mjs` loads a history file into `app/index.html` in a headless browser and checks that every screen opens, nothing in the history changes and every past log keeps its day. With `--base old.html` it also lists any weight or rule result that would change (the plan diff). Pull requests run it on `tools/replay/sample-data.json`. The real history is replayed in the private backup run, since this repo is public.
+
+```sh
+cd tools/replay && npm install --no-save playwright
+node replay.mjs sample-data.json ../../app/index.html --base /path/to/old/index.html
+```

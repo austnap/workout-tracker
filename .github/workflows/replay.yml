@@ -1,0 +1,34 @@
+# Replays a sample workout history through the app on every pull request that changes it.
+# Fails if a screen breaks, if opening the app changes saved history, or if a past log
+# would move to a different day. Weight and rule changes are listed as a plan diff in the
+# run summary. Austin's real history is replayed daily in the private backup repo instead,
+# since this repo is public.
+name: Replay history
+on:
+  pull_request:
+    paths: ["app/**", "standalone/**", "tools/replay/**", ".github/workflows/replay.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install headless browser
+        run: |
+          cd tools/replay
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Replay sample history
+        run: |
+          git show "origin/${{ github.base_ref || 'main' }}:app/index.html" > /tmp/base.html
+          node tools/replay/replay.mjs tools/replay/sample-data.json app/index.html --base /tmp/base.html --out /tmp/replay.md
+      - name: Show the report
+        if: always()
+        run: cat /tmp/replay.md >> "$GITHUB_STEP_SUMMARY" || true
