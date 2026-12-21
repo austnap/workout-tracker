@@ -213,7 +213,7 @@ const draft={};
    The default day ids match the old log letters, so past workouts still count for the same day. */
 const BASEDAYS=["A","B","C","E","D"];
 const LINEUP0=BASEDAYS.map(id=>({id,src:id}));
-let lineup=null;
+let lineup=null,backupInfo=null;
 const srcOK=src=>BASEDAYS.includes(src)||/^[ABCE]~bw$/.test(src)||!!cw(src);
 function slots(){const L=Array.isArray(lineup)&&lineup.length?lineup:LINEUP0,out=[];L.forEach(x=>{if(!x||!x.id||out.some(o=>o.id===x.id))return;let src=x.src||x.id;if(!srcOK(src)){if(BASEDAYS.includes(x.id))src=x.id;else return}out.push({id:x.id,src})});return out.length?out:LINEUP0}
 const srcOf=id=>{const x=slots().find(o=>o.id===id);return x?x.src:id};
@@ -245,6 +245,7 @@ async function initStore(){
   db.collection(P.lifts+"/lists/workouts").onSnapshot(sn=>{customs=sn.docs.map(d=>d.data()).filter(x=>x&&x.id&&Array.isArray(x.ex)).sort((a,b)=>a.t-b.t);render()},()=>{});
   db.collection(P.lifts+"/lists/notes").onSnapshot(sn=>{notes=sn.docs.map(d=>d.data()).filter(x=>x&&x.id);render()},()=>{});
   db.doc(P.lifts+"/lists/plan/lineup").onSnapshot(s=>{lineup=s.exists&&Array.isArray(s.data().days)?s.data().days:null;got|=8;if(got===15){ready=true;clearTimeout(timer)}render()},()=>{got|=8;if(got===15){ready=true;clearTimeout(timer)}render()});
+  db.doc(P.lifts+"/lists/plan/backup").onSnapshot(s=>{backupInfo=s.exists?s.data():null;if(view==="guide")render()},()=>{});
   db.doc(P.lifts+"/lists/plan/targets").onSnapshot(s=>{plan=s.exists?s.data():null;got|=4;if(got===15){ready=true;clearTimeout(timer)}render()},()=>{got|=4;if(got===15){ready=true;clearTimeout(timer)}render()});
   store={saveLineup(L){lineup=L;render();return db.doc(P.lifts+"/lists/plan/lineup").set({days:L,t:Date.now()}).catch(()=>alertMsg("Your days didn't save. Check your signal and try again."))},saveCustom(o){customs=customs.filter(c=>c.id!==o.id).concat(o).sort((a,b)=>a.t-b.t);render();return db.doc(P.lifts+"/lists/workouts/"+o.id).set(o).catch(()=>alertMsg("Your workout didn't save. Check your signal and try again."))},delCustom(id){customs=customs.filter(c=>c.id!==id);render();return db.doc(P.lifts+"/lists/workouts/"+id).delete().catch(()=>{})},saveNote(o){return db.doc(P.lifts+"/lists/notes/"+o.id).set(o).catch(()=>alertMsg("Your note didn't save. Check your signal and try again."))},savePlan(p){plan=p;render();return db.doc(P.lifts+"/lists/plan/targets").set(p).catch(()=>alertMsg("Update failed. Check your signal and try again."))},save(kind,o){return db.doc(P[kind]+"/"+o.id).set(o).catch(()=>alertMsg("Save failed. Check your signal and try again."))},del(kind,o){return db.doc(P[kind]+"/"+o.id).delete().catch(()=>{})}};
 }
@@ -511,9 +512,22 @@ function guideHTML(){
   '<div class="card"><h2>Your own workouts</h2><p class="meta">Tap <strong>Add</strong> at the end of the workout list. Copy the request, send it to Claude, then paste what Claude writes back. Pick it in any day\'s Workout menu, or add it as a new day. You can add, move or delete days there too.</p></div>'+
   '<div class="card"><h2>No gym?</h2><p class="meta">Pick the body-weight version in the <strong>Workout for this day</strong> menu. 30 min, counts the same.</p></div>'+
   '<div class="card"><h2>Each exercise</h2><ol><li>Lift the weight shown.</li><li>Type your reps and how many you had left.</li><li>Tap Save.</li></ol></div>'+
+  dataHTML()+
   '<div class="card"><h2>The rules it uses</h2><div class="hist">'+R.map(r=>'<div><strong style="color:var(--on-surface)">'+r[0]+'</strong><span style="text-align:right">'+r[1]+'</span></div>').join("")+'</div></div>';
 }
 
+function dataHTML(){
+  let b="";
+  if(backupInfo&&backupInfo.t){const d=Math.floor((Date.now()-backupInfo.t)/864e5);b='<p class="meta" style="margin-bottom:10px">Last backup: '+(d<1?"today":d===1?"yesterday":d+" days ago")+(d>2?' <span class="err">(should be daily)</span>':'')+'</p>'}
+  return '<div class="card"><h2>Your data</h2>'+b+'<p class="meta" style="margin-bottom:12px">Save a copy of everything you\'ve logged.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-export="file"><span class="ic">download</span>Download</button><button class="btn" data-export="copy"><span class="ic">content_copy</span>Copy</button></div><p class="meta" id="exmsg" style="margin-top:10px" role="status"></p></div>';
+}
+function exportData(){return JSON.stringify({app:"workout-tracker",exportedAt:new Date().toISOString(),lifts,cardio,notes,customs,lineup,plan},null,1)}
+async function doExport(how){
+  const msg=t=>{const m=document.getElementById("exmsg");if(m)m.textContent=t};
+  const txt=exportData();
+  if(how==="copy"){try{await navigator.clipboard.writeText(txt);msg("Copied. Paste it somewhere safe.")}catch(e){msg("Couldn't copy here. Try Download.")}return}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="workouts-"+today()+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);msg("Downloaded. If nothing saved, tap Copy instead.")}catch(e){msg("Couldn't download here. Try Copy.")}
+}
 function buildLift(k,defLeft){
   const e=EX[k],dr=draft[k];if(!dr)return{err:"Enter reps for at least one set."};
   const idx=dr.reps.map((r,j)=>j).filter(j=>dr.reps[j]!==""&&+dr.reps[j]>0);
@@ -537,6 +551,7 @@ document.addEventListener("click",ev=>{
   if(d.left){draft[d.left].left=+d.n;b.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));return}
   if(d.rest){startTimer(+d.rest);return}
   if(d.hold){startHold(+d.hold);return}
+  if(d.export){doExport(d.export);return}
   if(d.again){draft[d.again].again=true;render();return}
   if(d.edit){draft[d.edit].edit=true;render();const i=document.querySelector('[data-w="'+d.edit+'"]');i&&i.focus();return}
   if(d.save){

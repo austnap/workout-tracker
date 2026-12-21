@@ -4,7 +4,9 @@
 //   node fs.mjs pull [out.json]              read everything (lifts, cardio, notes, plan) to a JSON file
 //   node fs.mjs check data.json update.json  run the safety checks offline
 //   node fs.mjs push update.json [--dry-run] check the update, back up the current plan, then save it
-// It never deletes anything. Push only changes the plan doc (data/users/{uid}/lists/plan/targets).
+//   node fs.mjs backup <dir>                 save everything to <dir>/workout-data.json (refuses if a lot of history vanished)
+//   node fs.mjs stamp <dir>                  save "last backup" time and counts to data/users/{uid}/lists/plan/backup
+// It never deletes anything. Push only changes the plan doc (data/users/{uid}/lists/plan/targets); stamp only writes the backup status doc.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { createSign } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -14,8 +16,10 @@ const PROJECT = "workout-tracker-4a23e";
 const UID = process.env.WORKOUT_UID || "xOHSGXe1jOgIh0Ax3Butun3rh5i1";
 const BASE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const U = `data/users/${UID}`;
-const PATHS = { lifts: U, cardio: `${U}/lists/cardio`, notes: `${U}/lists/notes` };
+const PATHS = { lifts: U, cardio: `${U}/lists/cardio`, notes: `${U}/lists/notes`, customs: `${U}/lists/workouts` };
 const PLAN = `${U}/lists/plan/targets`;
+const LINEUP = `${U}/lists/plan/lineup`;
+const STATUS = `${U}/lists/plan/backup`;
 const BACKUPS = `${U}/lists/backups`;
 const here = dirname(fileURLToPath(import.meta.url));
 const die = (m) => { console.error("ERROR: " + m); process.exit(1); };
@@ -83,6 +87,8 @@ async function pull(tok) {
   for (const [k, p] of Object.entries(PATHS)) data[k] = await list(tok, p);
   const pd = await api(tok, "GET", PLAN);
   data.plan = pd ? fromF(pd.fields || {}) : null;
+  const ld = await api(tok, "GET", LINEUP);
+  data.lineup = ld ? fromF(ld.fields || {}) : null;
   data.pulledAt = new Date().toISOString();
   return data;
 }
@@ -153,11 +159,39 @@ if (cmd === "pull") {
   const saved = fromF(check2.fields || {});
   if (saved.updated !== now) die("saved plan did not read back as expected");
   console.log(`\nSaved. Backup ${BACKUPS}/${id} and a local copy in ${dir}.`);
+} else if (cmd === "backup") {
+  // Daily backup: one stable, sorted file so git shows exactly what changed each day.
+  if (!file) die("give the backup folder");
+  const data = await pull(await token());
+  const out = join(file, "workout-data.json");
+  if (!data.lifts.length) die("got no lift logs at all. Not overwriting the backup");
+  if (existsSync(out)) {
+    const old = JSON.parse(readFileSync(out, "utf8"));
+    for (const k of ["lifts", "cardio", "notes"]) {
+      const was = (old[k] || []).length, now = data[k].length, gone = was - now;
+      if (gone > 3 && gone > was * 0.1) die(`${k} went from ${was} to ${now}. That's more than a few deletes, so the old backup is kept. Check the app before running again`);
+      if (gone > 0) console.log(`Note: ${gone} ${k} entr${gone === 1 ? "y" : "ies"} deleted since the last backup (still in git history).`);
+    }
+  }
+  for (const k of Object.keys(PATHS)) data[k].sort((a, b) => (a.t || 0) - (b.t || 0) || String(a.id).localeCompare(String(b.id)));
+  const { pulledAt, ...rest } = data;
+  mkdirSync(file, { recursive: true });
+  writeFileSync(out, JSON.stringify(rest, null, 1) + "\n");
+  writeFileSync(join(file, "last-backup.json"), JSON.stringify({ at: pulledAt, lifts: data.lifts.length, cardio: data.cardio.length, notes: data.notes.length, customs: data.customs.length }, null, 1) + "\n");
+  console.log(`Saved ${out}: ${data.lifts.length} lift logs, ${data.cardio.length} cardio, ${data.notes.length} notes, ${data.customs.length} custom workouts`);
+} else if (cmd === "stamp") {
+  // Run after the backup is safely pushed. The app shows this as "Last backup".
+  if (!file) die("give the backup folder");
+  const s = JSON.parse(readFileSync(join(file, "last-backup.json"), "utf8"));
+  const t = Date.parse(s.at);
+  if (!Number.isFinite(t)) die("last-backup.json has no time");
+  await api(await token(), "PATCH", STATUS, { fields: toF({ t, lifts: s.lifts, cardio: s.cardio, notes: s.notes }) });
+  console.log("Saved backup status: " + s.at);
 } else if (cmd === "check") {
   // offline: node fs.mjs check workout-data.json update.json
   const errs = check(JSON.parse(readFileSync(file, "utf8")), JSON.parse(readFileSync(flag, "utf8")));
   if (errs.length) die("update refused:\n- " + errs.join("\n- "));
   console.log("Update passes the checks.");
 } else {
-  console.log("usage: node fs.mjs pull [out.json] | check data.json update.json | push update.json [--dry-run]");
+  console.log("usage: node fs.mjs pull [out.json] | check data.json update.json | push update.json [--dry-run] | backup <dir> | stamp <dir>");
 }

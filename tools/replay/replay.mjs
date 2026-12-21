@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// Replay a full workout history through the app and report what it would do.
+// Read-only: it loads app/index.html in a headless browser with the data in that browser's
+// local storage, so nothing online is touched.
+//
+//   node replay.mjs data.json [app.html]               print the snapshot (next weights, day labels, rule results)
+//   node replay.mjs data.json new.html --base old.html  compare two versions of the app and list every difference
+//
+// data.json is a backup or export (lifts, cardio, notes, customs, lineup, plan).
+// It fails if the page throws, if any view changes the saved history, or if any past log
+// would show under a different day. With --base, changed weights or rule results are
+// listed as a plan diff. They don't fail the run unless --strict is given.
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const flag = (f) => { const i = args.indexOf(f); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
+const strict = args.includes("--strict"); if (strict) args.splice(args.indexOf("--strict"), 1);
+const basePath = flag("--base"), outPath = flag("--out");
+const [dataPath, htmlPath = join(here, "../../app/index.html")] = args;
+if (!dataPath) { console.log("usage: node replay.mjs data.json [app.html] [--base old.html] [--strict] [--out report.md]"); process.exit(2); }
+
+let chromium;
+try { ({ chromium } = await import("playwright")); } catch { ({ chromium } = createRequire(import.meta.url)("playwright")); }
+
+const data = JSON.parse(readFileSync(dataPath, "utf8"));
+const seed = {
+  lifts: data.lifts || [], cardio: data.cardio || [], notes: data.notes || [], customs: data.customs || [],
+  lineup: data.lineup && Array.isArray(data.lineup.days) ? data.lineup.days : (Array.isArray(data.lineup) ? data.lineup : null),
+  plan: data.plan || null,
+};
+
+// The app keeps its code inside one { } block. Add a tiny hook at the end of that block, in a
+// temp copy only, so the replay can read the app's own state and rules.
+function withHook(file) {
+  const html = readFileSync(file, "utf8"), end = html.lastIndexOf("\n}\n</script>");
+  if (end < 0) throw new Error(file + ": can't find the end of the app's code block");
+  const out = join(mkdtempSync(join(tmpdir(), "replay-")), "index.html");
+  writeFileSync(out, html.slice(0, end) + "\nwindow.__wt=src=>eval(src);" + html.slice(end));
+  return out;
+}
+
+async function snapshot(browser, file) {
+  file = withHook(file);
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e.message || e)));
+  // Block everything online (fonts etc.) so the run is the same every time.
+  await page.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort());
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem("seeded")) return;
+    for (const k of ["lifts", "cardio", "notes", "customs"]) localStorage.setItem(k, JSON.stringify(s[k]));
+    if (s.lineup) localStorage.setItem("lineup", JSON.stringify(s.lineup));
+    if (s.plan) localStorage.setItem("plan", JSON.stringify(s.plan));
+    sessionStorage.setItem("seeded", "1");
+  }, seed);
+  await page.goto("file://" + resolve(file));
+  await page.waitForFunction(() => window.__wt && window.__wt("ready") === true, null, { timeout: 15000 });
+  const before = await page.evaluate(() => JSON.stringify(["lifts", "cardio", "notes"].map((k) => localStorage.getItem(k))));
+  // Visit every screen, like opening each tab.
+  const snap = await page.evaluate(() => window.__wt(`(() => {
+    const visited = [];
+    for (const v of [...new Set([...DAYS, "log", "cardio", "guide", "add"])]) { try { view = v; render(); visited.push(v); } catch (e) { visited.push(v + " FAILED: " + e.message); } }
+    const out = { next: nextLetter(), visited, weights: {}, labels: {}, rules: {}, days: {} };
+    for (const d of DAYS) out.days[d] = dayEx(d).map((e) => e.n);
+    for (const e of EX) if (!e.off) out.weights[(e.wk ? e.wk + ":" : "") + e.n] = nextFor(e).w;
+    for (const x of lifts) {
+      out.labels[x.id] = wOf(x) || null;
+      if (x.skip || !x.reps || !x.reps.length) continue;
+      const e = EX.find((y) => y.n === x.ex && (y.wk || "") === (x.wk || "")) || EX.find((y) => y.n === x.ex);
+      if (!e) continue;
+      const ws = x.ws && x.ws.length === x.reps.length ? x.ws : x.reps.map(() => x.w);
+      try { out.rules[x.id] = judgeSets(e, ws, x.reps, x.left).next; } catch (err) { out.rules[x.id] = "error: " + err.message; }
+    }
+    return out;
+  })()`));
+  const after = await page.evaluate(() => JSON.stringify(["lifts", "cardio", "notes"].map((k) => localStorage.getItem(k))));
+  await page.close();
+  return { ...snap, errors, historyChanged: before !== after };
+}
+
+const fails = [], diffs = [];
+const browser = await chromium.launch();
+try {
+  const cur = await snapshot(browser, htmlPath);
+  if (cur.errors.length) fails.push("page errors: " + cur.errors.join(" | "));
+  if (cur.historyChanged) fails.push("opening the app changed the saved history");
+  for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
+  const lifts = seed.lifts.filter((x) => !x.skip);
+  const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
+  if (unlabeled.length) fails.push(`${unlabeled.length} past logs no longer belong to any day: ${[...new Set(unlabeled)].join(", ")}`);
+  let base = null;
+  if (basePath) {
+    base = await snapshot(browser, basePath);
+    for (const [id, l] of Object.entries(base.labels)) if (cur.labels[id] !== l) fails.push(`log ${id} would move from day ${l} to ${cur.labels[id]}`);
+    if (base.next !== cur.next) diffs.push(`Next workout: ${base.next} -> ${cur.next}`);
+    for (const k of new Set([...Object.keys(base.weights), ...Object.keys(cur.weights)])) if (base.weights[k] !== cur.weights[k]) diffs.push(`Weight for ${k}: ${base.weights[k] ?? "(none)"} -> ${cur.weights[k] ?? "(none)"} lb`);
+    for (const [id, w] of Object.entries(base.rules)) if (cur.rules[id] !== w) { const x = seed.lifts.find((y) => y.id === id); diffs.push(`Rules on ${x.ex} (${x.date}): next ${w} -> ${cur.rules[id]} lb`); }
+    for (const d of new Set([...Object.keys(base.days), ...Object.keys(cur.days)])) if (JSON.stringify(base.days[d]) !== JSON.stringify(cur.days[d])) diffs.push(`Day ${d} exercises changed: ${(base.days[d] || []).join(", ")} -> ${(cur.days[d] || []).join(", ")}`);
+  }
+  const lines = [
+    `## Replay of ${seed.lifts.length} lift logs (${lifts.length} done, ${seed.lifts.length - lifts.length} skipped), ${seed.cardio.length} cardio, ${seed.notes.length} notes`,
+    "", `Next workout: ${cur.next}. Screens opened: ${cur.visited.length}.`, "",
+    fails.length ? "### Problems\n" + fails.map((f) => "- " + f).join("\n") : "History check passed: nothing changed, every past log still has its day.",
+  ];
+  if (basePath) lines.push("", diffs.length ? "### Plan diff\n" + diffs.map((d) => "- " + d).join("\n") : "Plan diff: no weights, rule results or days change.");
+  else lines.push("", "### Next weights", ...Object.entries(cur.weights).map(([k, w]) => `- ${k}: ${w}`));
+  const report = lines.join("\n");
+  console.log(report);
+  if (outPath) writeFileSync(outPath, report + "\n");
+  if (fails.length || (strict && diffs.length)) process.exitCode = 1;
+} finally { await browser.close(); }
