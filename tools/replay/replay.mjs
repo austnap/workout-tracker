@@ -88,9 +88,30 @@ async function snapshot(browser, file, seed) {
     return out;
   })()`));
   const after = await page.evaluate(() => JSON.stringify(["lifts", "cardio", "notes"].map((k) => localStorage.getItem(k))));
+  const finish = await finishCheck(page);
   const frozen = await page.evaluate(() => JSON.parse(localStorage.getItem("labels") || "{}"));
   await page.close();
-  return { ...snap, errors, frozen, historyChanged: before !== after };
+  return { ...snap, errors, frozen, finish, historyChanged: before !== after };
+}
+
+// Finish must only log what was really done. On each lift day, use the short version, save one exercise,
+// change one, leave the rest alone and tap Finish: exactly those two may be logged. Runs in the
+// throwaway browser storage, after the history comparison.
+async function finishCheck(page) {
+  const run = (src) => page.evaluate((s) => window.__wt(s), src), out = [];
+  for (const d of await run(`DAYS.filter((d) => dayEx(d).length > 2 && !dayEx(d).some((e) => todayOf(e).length))`)) {
+    const q = JSON.stringify(d);
+    const [a, b] = await run(`(() => { view = ${q}; if (!isCore(view)) setShort(view, true); render(); return shownEx(view).slice(0, 2).map((e) => EX.indexOf(e)); })()`);
+    const before = await run("lifts.length");
+    await page.locator(`[data-left="${a}"]`).first().click();
+    await page.locator(`[data-r="${a}"]`).first().fill("8");
+    await page.locator(`[data-save="${a}"]`).click();
+    await page.locator(`[data-r="${b}"]`).first().fill("8");
+    await page.locator("#upd").click();
+    const got = await run(`lifts.slice(${before}).map((x) => x.ex)`), want = await run(`[${a}, ${b}].map((k) => EX[k].n)`);
+    if (JSON.stringify([...got].sort()) !== JSON.stringify([...want].sort())) out.push(`${d}: did ${want.join(", ")} but Finish logged ${got.join(", ") || "nothing"}`);
+  }
+  return out;
 }
 
 const fails = [], diffs = [];
@@ -104,6 +125,7 @@ try {
   if (cur.historyChanged) fails.push("opening the app changed the saved history");
   if (cur.hideOk === false) fails.push("Delete erased a log instead of hiding it, or Undo didn't bring it back");
   for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
+  for (const f of cur.finish) fails.push("Finish on day " + f);
   const lifts = seed.lifts.filter((x) => !x.skip);
   const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
   if (unlabeled.length) fails.push(`${unlabeled.length} past logs no longer belong to any day: ${[...new Set(unlabeled)].join(", ")}`);
