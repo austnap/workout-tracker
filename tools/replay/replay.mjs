@@ -32,7 +32,11 @@ const seed = {
   lifts: data.lifts || [], cardio: data.cardio || [], notes: data.notes || [], customs: data.customs || [],
   lineup: data.lineup && Array.isArray(data.lineup.days) ? data.lineup.days : (Array.isArray(data.lineup) ? data.lineup : null),
   plan: data.plan || null,
+  hidden: (data.hidden || []).map((h) => (typeof h === "string" ? h : h.id)),
+  labels: data.labels || {},
 };
+// Backups mark deleted logs with hidden: true; the app keeps them in a separate hidden list.
+for (const k of ["lifts", "cardio"]) for (const x of seed[k]) if (x.hidden) { seed.hidden.push(x.id); delete x.hidden; }
 
 // The app keeps its code inside one { } block. Add a tiny hook at the end of that block, in a
 // temp copy only, so the replay can read the app's own state and rules.
@@ -44,7 +48,7 @@ function withHook(file) {
   return out;
 }
 
-async function snapshot(browser, file) {
+async function snapshot(browser, file, seed) {
   file = withHook(file);
   const page = await browser.newPage();
   const errors = [];
@@ -56,6 +60,8 @@ async function snapshot(browser, file) {
     for (const k of ["lifts", "cardio", "notes", "customs"]) localStorage.setItem(k, JSON.stringify(s[k]));
     if (s.lineup) localStorage.setItem("lineup", JSON.stringify(s.lineup));
     if (s.plan) localStorage.setItem("plan", JSON.stringify(s.plan));
+    localStorage.setItem("hidden", JSON.stringify(s.hidden));
+    localStorage.setItem("labels", JSON.stringify(s.labels));
     sessionStorage.setItem("seeded", "1");
   }, seed);
   await page.goto("file://" + resolve(file));
@@ -68,7 +74,10 @@ async function snapshot(browser, file) {
     const out = { next: nextLetter(), visited, weights: {}, labels: {}, rules: {}, days: {} };
     for (const d of DAYS) out.days[d] = dayEx(d).map((e) => e.n);
     for (const e of EX) if (!e.off) out.weights[(e.wk ? e.wk + ":" : "") + e.n] = nextFor(e).w;
-    for (const x of lifts) {
+    // Delete must only hide: hide one log and bring it back, and check nothing was erased.
+    const n0 = JSON.parse(localStorage.getItem("lifts")).length, first = lifts.find((x) => !x.skip);
+    if (first && store.hide) { store.hide("lifts", first); out.hideOk = JSON.parse(localStorage.getItem("lifts")).length === n0 && !lifts.includes(first); store.unhide("lifts", first); out.hideOk = out.hideOk && lifts.some((x) => x.id === first.id); }
+    for (const x of (typeof allLifts === "function" ? allLifts() : lifts)) {
       out.labels[x.id] = wOf(x) || null;
       if (x.skip || !x.reps || !x.reps.length) continue;
       const e = EX.find((y) => y.n === x.ex && (y.wk || "") === (x.wk || "")) || EX.find((y) => y.n === x.ex);
@@ -79,23 +88,26 @@ async function snapshot(browser, file) {
     return out;
   })()`));
   const after = await page.evaluate(() => JSON.stringify(["lifts", "cardio", "notes"].map((k) => localStorage.getItem(k))));
+  const frozen = await page.evaluate(() => JSON.parse(localStorage.getItem("labels") || "{}"));
   await page.close();
-  return { ...snap, errors, historyChanged: before !== after };
+  return { ...snap, errors, frozen, historyChanged: before !== after };
 }
 
 const fails = [], diffs = [];
 const browser = await chromium.launch();
 try {
-  const cur = await snapshot(browser, htmlPath);
+  // With --base, run the old version first. The day labels it freezes are what the live app would
+  // already have saved, so the new version is checked against them.
+  let base = basePath ? await snapshot(browser, basePath, seed) : null;
+  const cur = await snapshot(browser, htmlPath, base ? { ...seed, labels: { ...seed.labels, ...base.frozen } } : seed);
   if (cur.errors.length) fails.push("page errors: " + cur.errors.join(" | "));
   if (cur.historyChanged) fails.push("opening the app changed the saved history");
+  if (cur.hideOk === false) fails.push("Delete erased a log instead of hiding it, or Undo didn't bring it back");
   for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
   const lifts = seed.lifts.filter((x) => !x.skip);
   const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
   if (unlabeled.length) fails.push(`${unlabeled.length} past logs no longer belong to any day: ${[...new Set(unlabeled)].join(", ")}`);
-  let base = null;
-  if (basePath) {
-    base = await snapshot(browser, basePath);
+  if (base) {
     for (const [id, l] of Object.entries(base.labels)) if (cur.labels[id] !== l) fails.push(`log ${id} would move from day ${l} to ${cur.labels[id]}`);
     if (base.next !== cur.next) diffs.push(`Next workout: ${base.next} -> ${cur.next}`);
     for (const k of new Set([...Object.keys(base.weights), ...Object.keys(cur.weights)])) if (base.weights[k] !== cur.weights[k]) diffs.push(`Weight for ${k}: ${base.weights[k] ?? "(none)"} -> ${cur.weights[k] ?? "(none)"} lb`);

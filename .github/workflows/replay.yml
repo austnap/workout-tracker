@@ -6,7 +6,7 @@
 name: Replay history
 on:
   pull_request:
-    paths: ["app/**", "standalone/**", "tools/replay/**", ".github/workflows/replay.yml"]
+    paths: ["app/**", "standalone/**", "tools/**", ".github/workflows/replay.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,8 @@ jobs:
           cd tools/replay
           npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps chromium
+      - name: Check standalone matches app
+        run: node tools/sync.mjs --check
       - name: Replay sample history
         run: |
           git show "origin/${{ github.base_ref || 'main' }}:app/index.html" > /tmp/base.html

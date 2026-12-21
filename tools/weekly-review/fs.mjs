@@ -16,10 +16,11 @@ const PROJECT = "workout-tracker-4a23e";
 const UID = process.env.WORKOUT_UID || "xOHSGXe1jOgIh0Ax3Butun3rh5i1";
 const BASE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const U = `data/users/${UID}`;
-const PATHS = { lifts: U, cardio: `${U}/lists/cardio`, notes: `${U}/lists/notes`, customs: `${U}/lists/workouts` };
+const PATHS = { lifts: U, cardio: `${U}/lists/cardio`, notes: `${U}/lists/notes`, customs: `${U}/lists/workouts`, hidden: `${U}/lists/hidden` };
 const PLAN = `${U}/lists/plan/targets`;
 const LINEUP = `${U}/lists/plan/lineup`;
 const STATUS = `${U}/lists/plan/backup`;
+const LABELS = `${U}/lists/plan/labels`;
 const BACKUPS = `${U}/lists/backups`;
 const here = dirname(fileURLToPath(import.meta.url));
 const die = (m) => { console.error("ERROR: " + m); process.exit(1); };
@@ -89,6 +90,11 @@ async function pull(tok) {
   data.plan = pd ? fromF(pd.fields || {}) : null;
   const ld = await api(tok, "GET", LINEUP);
   data.lineup = ld ? fromF(ld.fields || {}) : null;
+  const lb = await api(tok, "GET", LABELS);
+  data.labels = lb ? (fromF(lb.fields || {}).m || {}) : {};
+  // "Deleted" logs are only hidden in the app. Keep them in the data, but mark them so reviews skip them.
+  const gone = new Set(data.hidden.map((h) => h.id));
+  for (const k of ["lifts", "cardio"]) for (const x of data[k]) if (gone.has(x.id)) x.hidden = true;
   data.pulledAt = new Date().toISOString();
   return data;
 }
@@ -115,7 +121,7 @@ function check(data, up) {
   }
   const current = new Map(base.map((e) => [swaps[e.n]?.n || e.n, { ...e, ...(swaps[e.n] || {}) }]));
   const lastW = {};
-  for (const x of [...data.lifts].filter((x) => !x.skip).sort((a, b) => a.t - b.t)) lastW[x.ex] = x.w;
+  for (const x of [...data.lifts].filter((x) => !x.skip && !x.hidden).sort((a, b) => a.t - b.t)) lastW[x.ex] = x.w;
   for (const [n, w] of Object.entries(up.weights || {})) {
     const e = current.get(n);
     if (!e) { errs.push(`weight for "${n}": not an exercise in the current plan`); continue; }

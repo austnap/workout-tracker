@@ -1,0 +1,19 @@
+rules_version = '2';
+// Rules for the site's Firebase project (workout-tracker-4a23e).
+// Past workouts can be added and read, never changed or deleted. "Delete" in the app only adds
+// the log's id to lists/hidden. Plans, days, custom workouts and the hidden list can still change.
+// Paste into Firebase console > Firestore > Rules and Publish. The weekly review and backup use a
+// service account, which these rules don't apply to.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    // Lift logs live at data/users/{uid}/{logId}.
+    match /data/users/{uid}/{logId} {
+      allow read, create: if me(uid);
+    }
+    match /data/users/{uid}/lists/{list}/{docId} {
+      allow read, create: if me(uid);
+      allow update, delete: if me(uid) && !(list in ['cardio', 'notes']);
+    }
+  }
+}

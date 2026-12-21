@@ -14,6 +14,7 @@ The site reads its plan from Firestore, so saving the plan doc is what "pushes i
 1. `cd tools/weekly-review && NODE_USE_ENV_PROXY=1 node fs.mjs pull /tmp/wt-data.json`
    (needs the `WORKOUT_SA_KEY` environment variable).
 2. Review everything, focused on the last 7 days but using the full history for trends:
+   - Skip anything marked `hidden: true`: Austin deleted it in the app (logs are never really deleted, only hidden).
    - Each exercise: weights, reps per set, "reps left in the tank" (`left`), skipped days (`skip`), dropped sets (`ws`).
    - End-of-workout comments: `notes[].text` and `plan.comment`. Look for missing or busy equipment, pain, too easy or too hard, low energy.
    - Cardio minutes vs the 150 min weekly goal. Austin's cardio is walking (heart rate around 120-150 bpm). Don't suggest running or stair stepping.

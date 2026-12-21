@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Workout Tracker</title>
+<!-- build:head: differs between app/ and standalone/ -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIgZmlsbD0iI2Q3Zjc0YSIvPjxnIHRyYW5zZm9ybT0icm90YXRlKC0zNSAyNTYgMjU2KSB0cmFuc2xhdGUoMjU2IDI1Nikgc2NhbGUoLjg0KSB0cmFuc2xhdGUoLTI1NiAtMjU2KSI+PGcgZmlsbD0iIzBhMGEwYSI+PHJlY3QgeD0iMTUwIiB5PSIyMzAiIHdpZHRoPSIyMTIiIGhlaWdodD0iNTIiIHJ4PSIxNCIvPjxyZWN0IHg9IjkyIiB5PSIxNDYiIHdpZHRoPSI2MiIgaGVpZ2h0PSIyMjAiIHJ4PSIyNCIvPjxyZWN0IHg9IjM1OCIgeT0iMTQ2IiB3aWR0aD0iNjIiIGhlaWdodD0iMjIwIiByeD0iMjQiLz48cmVjdCB4PSI1MCIgeT0iMTkyIiB3aWR0aD0iNDYiIGhlaWdodD0iMTI4IiByeD0iMTgiLz48cmVjdCB4PSI0MTYiIHk9IjE5MiIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjEyOCIgcng9IjE4Ii8+PC9nPjwvZz48L3N2Zz4K">
 <meta name="theme-color" content="#000000">
 <meta name="claude:search" content="A dark, phone-first workout tracker with neon lime accents for a three-day full-body gym plan with cardio. Each workout shows the warmup, exercises, sets, rep ranges, rest and the exact weight to use, and after you log your reps it sets the next weight automatically. It also logs cardio minutes against a weekly goal and includes a rest timer plus a hold timer for timed exercises like side planks. Like a simple strength training log or lifting app.">
+<!-- /build:head -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0" rel="stylesheet">
@@ -214,6 +216,9 @@ const draft={};
 const BASEDAYS=["A","B","C","E","D"];
 const LINEUP0=BASEDAYS.map(id=>({id,src:id}));
 let lineup=null,backupInfo=null;
+/* History is never deleted. "Delete" adds the log's id to a hidden list; the log itself stays saved.
+   Old logs without a saved day get their day frozen once (labels), so later lineup changes can't move them. */
+let hidden=new Set(),labels={},labelsOn=false,labelsDone=false,allLifts=()=>lifts,allCardio=()=>cardio;
 const srcOK=src=>BASEDAYS.includes(src)||/^[ABCE]~bw$/.test(src)||!!cw(src);
 function slots(){const L=Array.isArray(lineup)&&lineup.length?lineup:LINEUP0,out=[];L.forEach(x=>{if(!x||!x.id||out.some(o=>o.id===x.id))return;let src=x.src||x.id;if(!srcOK(src)){if(BASEDAYS.includes(x.id))src=x.id;else return}out.push({id:x.id,src})});return out.length?out:LINEUP0}
 const srcOf=id=>{const x=slots().find(o=>o.id===id);return x?x.src:id};
@@ -223,21 +228,29 @@ const isCore=l=>srcOf(l)==="D";
 const isBw=l=>/~bw$/.test(srcOf(l));
 
 /* ---------- storage ---------- */
+/* build:connect: this part differs between app/ and standalone/. Everything else is shared: edit app/ and run tools/sync.mjs. */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(e){return[]}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 async function initStore(){
   let db=null,id=null;
   try{db=await claude.use("db");const u=await claude.use("user");id=u&&await u.id()}catch(e){db=null}
   if(!db||!id){
-    lifts=LS.get("lifts");cardio=LS.get("cardio");notes=LS.get("notes");customs=LS.get("customs");try{lineup=JSON.parse(localStorage.getItem("lineup")||"null")}catch(e){}ready=true;
+    try{hidden=new Set(JSON.parse(localStorage.getItem("hidden")||"[]"));labels=JSON.parse(localStorage.getItem("labels")||"{}")||{}}catch(e){}labelsOn=true;
+    const vis=k=>LS.get(k).filter(x=>x&&!hidden.has(x.id)),keepHidden=()=>{try{localStorage.setItem("hidden",JSON.stringify([...hidden]))}catch(e){}};
+    allLifts=()=>LS.get("lifts");allCardio=()=>LS.get("cardio");
+    lifts=vis("lifts");cardio=vis("cardio");notes=LS.get("notes");customs=LS.get("customs");try{lineup=JSON.parse(localStorage.getItem("lineup")||"null")}catch(e){}ready=true;
     try{plan=JSON.parse(localStorage.getItem("plan")||"null")}catch(e){}
-    store={local:true,saveLineup(L){lineup=L;try{localStorage.setItem("lineup",JSON.stringify(L))}catch(e){}render()},saveCustom(o){customs=customs.filter(c=>c.id!==o.id).concat(o).sort((a,b)=>a.t-b.t);LS.set("customs",customs);render()},delCustom(id){customs=customs.filter(c=>c.id!==id);LS.set("customs",customs);render()},saveNote(o){notes.push(o);LS.set("notes",notes)},savePlan(p){plan=p;try{localStorage.setItem("plan",JSON.stringify(p))}catch(e){}render()},save(kind,o){const a=kind==="lifts"?lifts:cardio;a.push(o);LS.set(kind,a);render()},del(kind,o){const a=kind==="lifts"?lifts:cardio;const i=a.findIndex(x=>x.id===o.id);if(i>=0)a.splice(i,1);LS.set(kind,a);render()}};
+    store={local:true,saveLineup(L){lineup=L;try{localStorage.setItem("lineup",JSON.stringify(L))}catch(e){}render()},saveCustom(o){customs=customs.filter(c=>c.id!==o.id).concat(o).sort((a,b)=>a.t-b.t);LS.set("customs",customs);render()},delCustom(id){customs=customs.filter(c=>c.id!==id);LS.set("customs",customs);render()},saveNote(o){notes.push(o);LS.set("notes",notes)},savePlan(p){plan=p;try{localStorage.setItem("plan",JSON.stringify(p))}catch(e){}render()},save(kind,o){const raw=LS.get(kind);raw.push(o);LS.set(kind,raw);(kind==="lifts"?lifts:cardio).push(o);render()},hide(kind,o){hidden.add(o.id);keepHidden();lifts=vis("lifts");cardio=vis("cardio");render()},unhide(kind,o){hidden.delete(o.id);keepHidden();lifts=vis("lifts");cardio=vis("cardio");render()},saveLabels(m){try{localStorage.setItem("labels",JSON.stringify(m))}catch(e){}}};
     render();return;
   }
+/* /build:connect */
   const P={lifts:"data/users/"+id,cardio:"data/users/"+id+"/lists/cardio"};
   let got=0;const timer=setTimeout(()=>{if(!ready){$("#sub").textContent="Still connecting… check your signal."}},10000);
+  const raw={lifts:[],cardio:[]},vis=()=>{lifts=raw.lifts.filter(x=>!hidden.has(x.id));cardio=raw.cardio.filter(x=>!hidden.has(x.id))};
+  allLifts=()=>raw.lifts;allCardio=()=>raw.cardio;
+  db.collection(P.lifts+"/lists/hidden").onSnapshot(sn=>{hidden=new Set(sn.docs.map(d=>d.data().id).filter(Boolean));vis();render()},()=>{});
+  db.doc(P.lifts+"/lists/plan/labels").onSnapshot(s=>{labels=(s.exists&&s.data().m)||{};labelsOn=true;render()},()=>{});
   const sub=(kind)=>db.collection(P[kind]).onSnapshot(snap=>{
-    const arr=snap.docs.map(d=>d.data()).filter(x=>x&&x.id);
-    if(kind==="lifts")lifts=arr;else cardio=arr;
+    raw[kind]=snap.docs.map(d=>d.data()).filter(x=>x&&x.id);vis();
     got|=kind==="lifts"?1:2;if(got===15){ready=true;clearTimeout(timer)}
     render();
   },err=>{clearTimeout(timer);$("#sub").textContent="Couldn't load your log. Try reopening the page."});
@@ -247,8 +260,11 @@ async function initStore(){
   db.doc(P.lifts+"/lists/plan/lineup").onSnapshot(s=>{lineup=s.exists&&Array.isArray(s.data().days)?s.data().days:null;got|=8;if(got===15){ready=true;clearTimeout(timer)}render()},()=>{got|=8;if(got===15){ready=true;clearTimeout(timer)}render()});
   db.doc(P.lifts+"/lists/plan/backup").onSnapshot(s=>{backupInfo=s.exists?s.data():null;if(view==="guide")render()},()=>{});
   db.doc(P.lifts+"/lists/plan/targets").onSnapshot(s=>{plan=s.exists?s.data():null;got|=4;if(got===15){ready=true;clearTimeout(timer)}render()},()=>{got|=4;if(got===15){ready=true;clearTimeout(timer)}render()});
-  store={saveLineup(L){lineup=L;render();return db.doc(P.lifts+"/lists/plan/lineup").set({days:L,t:Date.now()}).catch(()=>alertMsg("Your days didn't save. Check your signal and try again."))},saveCustom(o){customs=customs.filter(c=>c.id!==o.id).concat(o).sort((a,b)=>a.t-b.t);render();return db.doc(P.lifts+"/lists/workouts/"+o.id).set(o).catch(()=>alertMsg("Your workout didn't save. Check your signal and try again."))},delCustom(id){customs=customs.filter(c=>c.id!==id);render();return db.doc(P.lifts+"/lists/workouts/"+id).delete().catch(()=>{})},saveNote(o){return db.doc(P.lifts+"/lists/notes/"+o.id).set(o).catch(()=>alertMsg("Your note didn't save. Check your signal and try again."))},savePlan(p){plan=p;render();return db.doc(P.lifts+"/lists/plan/targets").set(p).catch(()=>alertMsg("Update failed. Check your signal and try again."))},save(kind,o){return db.doc(P[kind]+"/"+o.id).set(o).catch(()=>alertMsg("Save failed. Check your signal and try again."))},del(kind,o){return db.doc(P[kind]+"/"+o.id).delete().catch(()=>{})}};
+  store={saveLineup(L){lineup=L;render();return db.doc(P.lifts+"/lists/plan/lineup").set({days:L,t:Date.now()}).catch(()=>alertMsg("Your days didn't save. Check your signal and try again."))},saveCustom(o){customs=customs.filter(c=>c.id!==o.id).concat(o).sort((a,b)=>a.t-b.t);render();return db.doc(P.lifts+"/lists/workouts/"+o.id).set(o).catch(()=>alertMsg("Your workout didn't save. Check your signal and try again."))},delCustom(id){customs=customs.filter(c=>c.id!==id);render();return db.doc(P.lifts+"/lists/workouts/"+id).delete().catch(()=>{})},saveNote(o){return db.doc(P.lifts+"/lists/notes/"+o.id).set(o).catch(()=>alertMsg("Your note didn't save. Check your signal and try again."))},savePlan(p){plan=p;render();return db.doc(P.lifts+"/lists/plan/targets").set(p).catch(()=>alertMsg("Update failed. Check your signal and try again."))},save(kind,o){return db.doc(P[kind]+"/"+o.id).set(o).catch(()=>alertMsg("Save failed. Check your signal and try again."))},hide(kind,o){hidden.add(o.id);vis();render();return db.doc(P.lifts+"/lists/hidden/"+o.id).set({id:o.id,kind,t:Date.now()}).catch(()=>alertMsg("Delete didn't save. Check your signal and try again."))},unhide(kind,o){hidden.delete(o.id);vis();render();return db.doc(P.lifts+"/lists/hidden/"+o.id).delete().catch(()=>{})},saveLabels(m){return db.doc(P.lifts+"/lists/plan/labels").set({m,t:Date.now()}).catch(()=>{})}};
 }
+function undoToast(m,fn){let t=document.getElementById("undo");if(!t){t=document.createElement("div");t.id="undo";t.setAttribute("role","status");t.style.cssText="position:fixed;left:12px;right:12px;bottom:84px;z-index:9;max-width:616px;margin:0 auto;padding:8px 8px 8px 16px;border-radius:14px;background:#151515;color:#fff;font-size:14px;border:1px solid #3a3a3a;display:flex;align-items:center;justify-content:space-between;gap:8px";document.body.appendChild(t)}
+  t.innerHTML='<span></span><button style="background:var(--primary);color:#000;border:0;border-radius:18px;height:36px;padding:0 16px;font-weight:700">Undo</button>';t.firstChild.textContent=m;t.style.display="flex";
+  t.lastChild.onclick=()=>{t.style.display="none";fn()};clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display="none"},8000)}
 function alertMsg(m){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","alert");t.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:9;max-width:616px;margin:0 auto;padding:12px 16px;border-radius:14px;background:#2a1208;color:#ffd2c0;font-size:14px;border:1px solid #ff8a5c";document.body.appendChild(t)}t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display="none"},8000)}
 
 /* ---------- logic ---------- */
@@ -298,7 +314,12 @@ function week(){
   return Math.floor((parseD(today())-parseD(all[0]))/864e5/7)+1;
 }
 const letterOf=ex=>{const e=BASE.find(x=>x.n===ex)||EX.find(x=>x.n===ex);return e?e.d:null};
-const wOf=x=>x.day||x.wk||letterOf(x.ex);
+const wOf=x=>x.day||x.wk||labels[x.id]||letterOf(x.ex);
+function freezeLabels(){
+  if(labelsDone||!ready||!labelsOn||!store||!store.saveLabels)return;labelsDone=true;
+  const add={};allLifts().forEach(x=>{if(x&&x.id&&!x.day&&!x.wk&&!labels[x.id]){const l=letterOf(x.ex);if(l)add[x.id]=l}});
+  if(Object.keys(add).length){labels=Object.assign({},labels,add);store.saveLabels(labels)}
+}
 const logW=x=>x.wk||letterOf(x.ex);
 const wName=l=>BASEDAYS.includes(l)?nm(l):(cw(l)?cw(l).name:"Custom workout");
 const todayOf=e=>lifts.filter(x=>x.ex===e.n&&x.date===today()&&(x.wk||"")===(e.wk||""));
@@ -430,7 +451,7 @@ function setTabs(){
 }
 function ring(a,b){const C=2*Math.PI*52,c=2*Math.PI*38;return '<svg class="ring" viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="52" fill="none" stroke="#262626" stroke-width="10"/><circle cx="64" cy="64" r="52" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(C*b)+' '+C+'" transform="rotate(-90 64 64)"'+(b>0?'':' visibility="hidden"')+'/><circle cx="64" cy="64" r="38" fill="none" stroke="#1f2a1f" stroke-width="12"/><circle cx="64" cy="64" r="38" fill="none" stroke="#57e36b" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(c*a)+' '+c+'" transform="rotate(-90 64 64)"'+(a>0?'':' visibility="hidden"')+'/></svg>'}
 function render(){
-  applySwaps();
+  applySwaps();freezeLabels();
   if(!ready){$("#main").innerHTML='<p class="meta">Loading your log…</p>';return}
   if(!view)view=nextLetter();
   setTabs();
@@ -521,11 +542,13 @@ function dataHTML(){
   if(backupInfo&&backupInfo.t){const d=Math.floor((Date.now()-backupInfo.t)/864e5);b='<p class="meta" style="margin-bottom:10px">Last backup: '+(d<1?"today":d===1?"yesterday":d+" days ago")+(d>2?' <span class="err">(should be daily)</span>':'')+'</p>'}
   return '<div class="card"><h2>Your data</h2>'+b+'<p class="meta" style="margin-bottom:12px">Save a copy of everything you\'ve logged.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-export="file"><span class="ic">download</span>Download</button><button class="btn" data-export="copy"><span class="ic">content_copy</span>Copy</button></div><p class="meta" id="exmsg" style="margin-top:10px" role="status"></p></div>';
 }
-function exportData(){return JSON.stringify({app:"workout-tracker",exportedAt:new Date().toISOString(),lifts,cardio,notes,customs,lineup,plan},null,1)}
+function exportData(){return JSON.stringify({app:"workout-tracker",exportedAt:new Date().toISOString(),lifts:allLifts(),cardio:allCardio(),notes,customs,lineup,plan,hidden:[...hidden],labels},null,1)}
+let dlApi=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(x=>{dlApi=x},()=>{})}catch(e){}
 async function doExport(how){
   const msg=t=>{const m=document.getElementById("exmsg");if(m)m.textContent=t};
   const txt=exportData();
   if(how==="copy"){try{await navigator.clipboard.writeText(txt);msg("Copied. Paste it somewhere safe.")}catch(e){msg("Couldn't copy here. Try Download.")}return}
+  if(dlApi){try{await dlApi.save({filename:"workouts-"+today()+".json",data:txt});msg("Saved.")}catch(e){msg("Didn't save. Try Copy.")}return}
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="workouts-"+today()+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);msg("Downloaded. If nothing saved, tap Copy instead.")}catch(e){msg("Couldn't download here. Try Copy.")}
 }
 function buildLift(k,defLeft){
@@ -562,7 +585,7 @@ document.addEventListener("click",ev=>{
     return;
   }
   if(d.skip){const k=+d.skip,e=EX[k];const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,date:today(),t:Date.now(),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};if(e.wk)o.wk=e.wk;if(isLift(view))o.day=view;if(draft[k])draft[k].again=false;if(store.local)store.save("lifts",o);else{lifts.push(o);render();store.save("lifts",o)}return}
-  if(d.del){const o=lifts.find(x=>x.id===d.del);if(o){lifts=lifts.filter(x=>x!==o);render();store.local?store.del("lifts",o):store.del("lifts",o)}return}
+  if(d.del){const o=lifts.find(x=>x.id===d.del);if(o){store.hide("lifts",o);if(!o.skip)undoToast("Deleted.",()=>store.unhide("lifts",o))}return}
   if(d.ctype){draft.c.type=d.ctype;render();if(d.ctype==="Other"){const o=document.getElementById("cother");o&&o.focus()}return}
   if(b.id==="skipday"&&LIFTS.includes(view)){
   if(!b.dataset.sure){b.dataset.sure="1";b.innerHTML='<span class="ic">warning</span>Tap again to skip';return}
@@ -589,7 +612,7 @@ document.addEventListener("click",ev=>{
     if(store.local)store.save("cardio",o);else{cardio.push(o);render();store.save("cardio",o)}
     return;
   }
-  if(d.cdel){const o=cardio.find(x=>x.id===d.cdel);if(o){cardio=cardio.filter(x=>x!==o);render();store.del("cardio",o)}return}
+  if(d.cdel){const o=cardio.find(x=>x.id===d.cdel);if(o){store.hide("cardio",o);undoToast("Deleted.",()=>store.unhide("cardio",o))}return}
   if(b.id==="wcopy"){const done=()=>{b.innerHTML='<span class="ic">check</span>Copied';setTimeout(()=>{b.innerHTML='<span class="ic">content_copy</span>Copy request for Claude'},2500)};
     try{navigator.clipboard.writeText(WTEMPLATE).then(done,()=>{const t=$("#wtpl");if(t){t.open=true}})}catch(e){const t=$("#wtpl");if(t)t.open=true}return}
   if(b.id==="wparse"){wPrev=parseWorkout(wDraft);render();setTimeout(()=>{const p=$("#wprev");p&&p.scrollIntoView({block:"start"})},50);return}

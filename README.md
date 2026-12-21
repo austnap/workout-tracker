@@ -43,6 +43,16 @@ To start over in the standalone build, open your browser's developer tools and d
 4. **Opening screen:** The app always opens on your next workout in the rotation.
 5. **Workout D:** A light core day (about 15 min, all bodyweight) to pair with a 30–45 min walk on an off day. It sits outside the A, B, C rotation, never locks and never changes your lifting weights. Log the walk in Cardio as **Walk**.
 
+## Editing: one source
+
+`app/index.html` is the source. `standalone/index.html` is the same file except two marked parts (`build:head` and `build:connect`, the page head and how it connects to storage). After editing `app/`, run `node tools/sync.mjs` to rebuild `standalone/`. CI fails if they drift.
+
+## History is never deleted
+
+- Every set is saved once and never changed. **Delete** in the app adds the log's id to `lists/hidden` and shows an Undo button. The log stays saved and stays in backups (marked `hidden: true`).
+- Logs saved before days had their own `day` field get their day frozen once in `lists/plan/labels`, so changing exercises or days later can't move old workouts to another day.
+- `firestore.rules` makes this hold on the server too: past lifts, cardio and notes can be added but not changed or deleted.
+
 ## Safety net
 
 - **Export:** the Guide tab has a **Your data** card with **Download** and **Copy**. The file holds every lift log, cardio entry, note, custom workout, the days lineup and the plan.
