@@ -92,7 +92,7 @@ function baseExercises() {
   const html = readFileSync(join(here, "../../standalone/index.html"), "utf8");
   const block = html.slice(html.indexOf("const BASE=["), html.indexOf("\n];", html.indexOf("const BASE=[")));
   const num = (line, f) => { const m = line.match(new RegExp("[{,]" + f + ":(\\d+)")); return m ? +m[1] : undefined; };
-  return block.split("\n").filter((l) => /^\s*\{d:"/.test(l)).map((l) => ({ d: l.match(/d:"([A-D])"/)[1], n: l.match(/n:"([^"]+)"/)[1], w0: num(l, "w0"), bw: num(l, "bw") === 1, s: num(l, "s"), lo: num(l, "lo"), hi: num(l, "hi"), st: num(l, "st") }));
+  return block.split("\n").filter((l) => /^\s*\{d:"/.test(l)).map((l) => ({ d: l.match(/d:"([A-E])"/)[1], n: l.match(/n:"([^"]+)"/)[1], w0: num(l, "w0"), bw: num(l, "bw") === 1, s: num(l, "s"), lo: num(l, "lo"), hi: num(l, "hi"), st: num(l, "st") }));
 }
 
 function check(data, up) {
