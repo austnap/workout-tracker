@@ -341,9 +341,9 @@ function review(text){
   const real=lifts.filter(x=>!x.skip);
   const lastLift=real.map(x=>x.date).sort().pop();
   const gap=lastLift?Math.floor((parseD(today())-parseD(lastLift))/864e5):0;
-  let stalled=0;const tmp=[];
+  let stalled=0;const tmp=[],seenN=new Set();
   for(const e of EX){
-    if(e.bw||e.off)continue;
+    if(e.bw||e.off||seenN.has(e.n))continue;seenN.add(e.n);
     const h=hist(e.n);if(!h.length)continue;
     const last=h[h.length-1],start=nextFor(e).w;let t=start,why="";
     const full=h.filter(x=>x.reps.length>=e.s).slice(-3);
