@@ -1,6 +1,6 @@
 # Workout tracker
 
-A phone-first workout tracker for a three-day full-body plan (Workouts A, B and C) plus cardio, with an optional light core day (Workout D) for off days. It shows the weight to use for each exercise, logs every set's weight and reps, and sets next time's weight from what you lifted. It also has a rest timer, a cardio log with a weekly goal and a day-by-day history.
+A phone-first workout tracker for a three-day full-body plan (Workouts A, B and C) plus cardio, with an optional light core day (Workout D) for off days. It shows the weight to use for each exercise, logs every set's weight and reps, and sets next time's weight from what you lifted. It also has a hold timer for timed exercises, a cardio log with a weekly goal and a day-by-day history.
 
 Each build is a single HTML file with no build step and no dependencies. Fonts and icons load from Google Fonts.
 
