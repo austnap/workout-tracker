@@ -762,7 +762,7 @@ document.addEventListener("input",ev=>{
   const t=ev.target,d=t.dataset;
   if(d.w!=null){draft[d.w].w=t.value;draft[d.w].touched=true}
   if(d.sw!=null){const dr=draft[d.sw],j=+d.j;dr.touched=true;dr.ws[j]=t.value;dr.wed[j]=true;t.classList.add("ed");document.querySelectorAll('[data-sw="'+d.sw+'"]').forEach(i=>{const q=+i.dataset.j;if(q>j&&!dr.wed[q]){dr.ws[q]=t.value;i.value=t.value}})}
-  if(d.r!=null){draft[d.r].reps[+d.j]=t.value;draft[d.r].touched=true}
+  if(d.r!=null){(draft[d.r].red||(draft[d.r].red=[]))[+d.j]=true;draft[d.r].reps[+d.j]=t.value;draft[d.r].touched=true}
   if(t.id==="cmin")draft.c.min=t.value;
   if(t.id==="cother")draft.c.other=t.value;
   if(t.id==="unote")noteDraft=t.value;
@@ -794,11 +794,11 @@ function startTimer(s){runTimer([{l:"Rest",s}],null)}
 function startHold(k){const e=EX[k],t=holdTgt(e),ph=[{l:"Get in position",s:5},{l:"Hold"+(e.sd?" · side 1":""),s:t,h:1}];if(e.sd)ph.push({l:"Switch sides",s:5},{l:"Hold · side 2",s:t,h:1});runTimer(ph,k)}
 function endHold(){const k=tHold;tHold=null;clearInterval(tInt);$("#tadd").style.display="none";$("#tstop").textContent="Close";
   if(!tHeld.length){$("#timer").style.display="none";return}
-  const v=Math.min(...tHeld),dr=draft[k],j=dr?dr.reps.findIndex(r=>r===""||r==null):-1;
+  const v=Math.min(...tHeld),dr=draft[k],red=dr?dr.red||(dr.red=[]):[],j=dr?dr.reps.findIndex((r,q)=>r===""||r==null||!red[q]):-1; // numbers filled in from last time get replaced, ones from today stay
   if(dr)dr.touched=true;
   $("#tleft").textContent=v+" sec";
   if(j<0){$("#tlbl").textContent="All sets filled. Edit a box to change it";return}
-  dr.reps[j]=String(v);const i=document.querySelector('[data-r="'+k+'"][data-j="'+j+'"]');if(i)i.value=v;$("#tlbl").textContent="Put in set "+(j+1);
+  dr.reps[j]=String(v);red[j]=true;const i=document.querySelector('[data-r="'+k+'"][data-j="'+j+'"]');if(i)i.value=v;$("#tlbl").textContent="Put in set "+(j+1);
 }
 $("#tadd").onclick=()=>{const add=tHold!=null?5:30,p=tPh[tI];tEnd=Math.max(tEnd,Date.now())+add*1000;if(p)p.s+=add;clearInterval(tInt);tInt=setInterval(tick,250);tick()};
 $("#tstop").onclick=()=>{if(tHold!=null){const p=tPh[tI];if(p&&p.h){const el=Math.round((Date.now()-tGo)/1000);if(el>0)tHeld.push(el)}endHold();return}clearInterval(tInt);$("#timer").style.display="none"};
