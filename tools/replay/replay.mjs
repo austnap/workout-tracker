@@ -99,7 +99,8 @@ async function snapshot(browser, file, seed) {
 // throwaway browser storage, after the history comparison.
 async function finishCheck(page) {
   const run = (src) => page.evaluate((s) => window.__wt(s), src), out = [];
-  for (const d of await run(`DAYS.filter((d) => dayEx(d).length > 2 && !dayEx(d).some((e) => todayOf(e).length))`)) {
+  // Two days can use the same workout (Core on Wed and Sat): check each workout once.
+  for (const d of await run(`(() => { const seen = new Set(); return DAYS.filter((d) => { const k = dayEx(d).map((e) => e.n).join("|"); if (seen.has(k)) return false; seen.add(k); return dayEx(d).length > 2 && !dayEx(d).some((e) => todayOf(e).length); }); })()`)) {
     const q = JSON.stringify(d);
     const [a, b] = await run(`(() => { view = ${q}; if (!isCore(view)) setShort(view, true); render(); return shownEx(view).slice(0, 2).map((e) => EX.indexOf(e)); })()`);
     const before = await run("lifts.length");
