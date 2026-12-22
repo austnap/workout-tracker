@@ -264,6 +264,27 @@ const isBw=l=>/~bw$/.test(srcOf(l));
 const keyOf=id=>{const s=srcOf(id);return cw(s)?s:String(s).split("~")[0]};
 const todayWd=()=>WD[(parseD(today()).getDay()+6)%7];
 const wdDate=id=>{const d=parseD(today());d.setDate(d.getDate()-((d.getDay()+6)%7)+WD.indexOf(id));return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+/* An earlier day this week logs under its own date, unless you pick "Today" (or already logged that day's page today). */
+const isPast=l=>WD.includes(l)&&wdDate(l)<today();
+const dateKey=l=>"logdate:"+today()+":"+l;
+const setLogDay=(l,v)=>{try{sessionStorage.setItem(dateKey(l),v)}catch(e){window["_"+dateKey(l)]=v}};
+function logDay(l){
+  if(!isPast(l))return today();
+  let v=null;try{v=sessionStorage.getItem(dateKey(l))}catch(e){v=window["_"+dateKey(l)]}
+  if(v)return v==="today"?today():wdDate(l);
+  const key=keyOf(l),on=d=>lifts.some(x=>x.date===d&&x.wd===l&&wOf(x)===key);
+  return on(today())&&!on(wdDate(l))?today():wdDate(l);
+}
+/* "t" puts a log in order in your history. A log for an earlier day gets a time on that day, after anything already logged then.
+   "at" is when it was really typed in, so a newer plan and a late entry are compared fairly. */
+const typedAt=x=>x.at||x.t;
+function stamp(d){
+  const n=Date.now();if(d===today())return{date:d,t:n};
+  const c=new Date(),x=parseD(d);x.setHours(c.getHours(),c.getMinutes(),c.getSeconds(),c.getMilliseconds());
+  return{date:d,t:Math.max(x.getTime(),...lifts.filter(y=>y.date===d).map(y=>y.t+1)),at:n};
+}
+/* A weekday is done if its workout was logged on that date, or later this week from that day's page. */
+const dayDone=l=>{const key=keyOf(l),i=WD.indexOf(l),d0=wdDate(l);return lifts.some(x=>!x.skip&&wOf(x)===key&&(x.date===d0?!(WD.indexOf(x.wd)>=0&&WD.indexOf(x.wd)<i):x.wd===l&&x.date>d0&&x.date<=today()))};
 
 /* ---------- storage ---------- */
 /* build:connect: this part differs between app/ and standalone/. Everything else is shared: edit app/ and run tools/sync.mjs. */
@@ -313,7 +334,7 @@ function alertMsg(m){let t=document.getElementById("toast");if(!t){t=document.cr
 
 /* ---------- logic ---------- */
 const hist=n=>lifts.filter(x=>x.ex===n&&!x.skip).sort((a,b)=>a.t-b.t);
-function nextFor(e){const h=hist(e.n),last=h[h.length-1],tw=plan&&plan.weights&&plan.weights[e.n];if(tw!=null&&(!last||plan.updated>last.t))return{w:tw,src:"coach"};if(last){const off=Math.floor((parseD(today())-parseD(last.date))/864e5);if(off>=10&&!e.bw&&last.next>e.st)return{w:Math.max(e.st,Math.round(last.next*0.9/e.st)*e.st),src:"comeback",off};return{w:last.next,src:"log"}}return{w:e.w0,src:"start"}}
+function nextFor(e){const h=hist(e.n),last=h[h.length-1],tw=plan&&plan.weights&&plan.weights[e.n];if(tw!=null&&(!last||plan.updated>typedAt(last)))return{w:tw,src:"coach"};if(last){const off=Math.floor((parseD(today())-parseD(last.date))/864e5);if(off>=10&&!e.bw&&last.next>e.st)return{w:Math.max(e.st,Math.round(last.next*0.9/e.st)*e.st),src:"comeback",off};return{w:last.next,src:"log"}}return{w:e.w0,src:"start"}}
 /* Estimated 1-rep max for one log (best set), and whether a log beat every earlier one. */
 const best=x=>x&&!x.skip&&x.reps&&x.reps.length&&(x.w||(x.ws&&x.ws[0]))?Math.round(e1(x)):0;
 const isPR=x=>{const b=best(x);if(!b)return false;const before=hist(x.ex).filter(y=>y.t<x.t);return before.length>0&&before.every(y=>best(y)<b)};
@@ -351,7 +372,7 @@ function judge0(e,w,reps,left){
   if(mn<e.lo)return{next:drop,v:"Too heavy. Next time drop about 10%.",k:"down"};
   if(mn>=e.hi&&left>=4)return{next:w+2*st,v:"Way too light. Next time add "+(2*st)+" lb.",k:"up"};
   if(mn>=e.hi)return{next:w+st,v:"Top of the range. Next time add "+st+" lb.",k:"up"};
-  const h=hist(e.n).slice(-2);
+  const h=hist(e.n).filter(x=>x.date<=logDay(view)).slice(-2);
   if(full&&h.length===2&&h.every(x=>x.w===w&&x.reps.length>=e.s)&&tot<=h[0].tot)return{next:drop,v:"Stuck 3 workouts in a row. Drop about 10% and build back up.",k:"down"};
   return{next:w,v:"Right weight. Same weight next time, beat today's reps.",k:""};
 }
@@ -369,7 +390,7 @@ function freezeLabels(){
 }
 const logW=x=>x.wk||letterOf(x.ex);
 const wName=l=>BASEDAYS.includes(l)?nm(l):(cw(l)?cw(l).name:"Custom workout");
-const todayOf=e=>lifts.filter(x=>x.ex===e.n&&x.date===today()&&(x.wk||"")===(e.wk||""));
+const todayOf=e=>lifts.filter(x=>x.ex===e.n&&x.date===logDay(view)&&(x.wk||"")===(e.wk||""));
 /* Today opens first. "Up next" is the next day this week (or next) that isn't a rest day. */
 function nextLetter(){return todayWd()}
 function upNext(){const i=WD.indexOf(todayWd());for(let k=1;k<=7;k++){const id=WD[(i+k)%7];if(srcOf(id)!=="rest")return id}return todayWd()}
@@ -422,17 +443,19 @@ function review(text){
   const note=(lead?lead+" ":"")+(deload?"Lighter recovery week: weights are about 12% lower. ":"")+(changes.length?changes.length+" weight"+(changes.length>1?"s":"")+" adjusted. ":"Weights look right, keep going. ")+"Cardio so far this week: "+mins+" of 150 min. Plan: "+goal+".";
   return{p:{weights,note,comment:text,updated:Date.now()+1,week:w,dl:deload?w:null,by:"app",swaps:(plan&&plan.swaps)||{},coach:(plan&&plan.coach)||null},changes,whys,lead};
 }
-/* When a day was finished today (0 if it wasn't). Lift days are kept in the plan. Core never touches the plan, so it's kept on this device. */
+/* When a day was finished, on the date its page logs to (0 if it wasn't). Lift days are kept in the plan. Core never touches the plan, so it's kept on this device. */
 function finAt(l){
-  if(isCore(l)){if(lastUpd&&lastUpd.day===l&&lastUpd.at)return lastUpd.at;try{const c=JSON.parse(localStorage.getItem("corefin")||"null");return c&&c.date===today()&&c.l===l?c.t:0}catch(e){return 0}}
-  const x=plan&&Array.isArray(plan.done)?plan.done.find(x=>x.date===today()&&x.l===l):null;return x?x.t||plan.updated||1:0;
+  if(isCore(l)){if(lastUpd&&lastUpd.day===l&&lastUpd.date===logDay(l)&&lastUpd.at)return lastUpd.at;try{const c=JSON.parse(localStorage.getItem("corefin")||"null");return c&&c.date===logDay(l)&&c.l===l?c.t:0}catch(e){return 0}}
+  const x=plan&&Array.isArray(plan.done)?plan.done.find(x=>x.date===logDay(l)&&x.l===l):null;return x?x.t||plan.updated||1:0;
 }
+/* Finished days are kept for the week, so an earlier day still shows as finished. */
+const doneWith=(d,l,t)=>(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date>=wdDate("mon")&&!(x.date===d&&x.l===l)):[]).concat({date:d,l,t});
 const goFin=()=>setTimeout(()=>{const f=document.getElementById("fin")||document.getElementById("upd");f&&f.scrollIntoView({block:f.id==="fin"?"start":"center"})},50);
 /* The confirmation after Finish: what was saved, next time's weights, what wasn't logged. */
 function finHTML(at){
-  const r=lastUpd&&lastUpd.day===view&&!lastUpd.err?lastUpd:null,core=isCore(view),exs=shownEx(view);
+  const r=lastUpd&&lastUpd.day===view&&lastUpd.date===logDay(view)&&!lastUpd.err?lastUpd:null,core=isCore(view),exs=shownEx(view);
   const did=dayEx(view).map(e=>({e,t:todayOf(e).sort((a,b)=>a.t-b.t).pop()})).filter(x=>x.t&&!x.t.skip),un=exs.filter(e=>!todayOf(e).length).map(e=>e.n);
-  const more=lifts.some(x=>x.date===today()&&wOf(x)===keyOf(view)&&x.t>at),total=Math.max(exs.length,did.length);
+  const more=lifts.some(x=>x.date===logDay(view)&&wOf(x)===keyOf(view)&&typedAt(x)>at),total=Math.max(exs.length,did.length);
   const rows=did.map(({e,t})=>{
     const w=e.bw?null:nextFor(e).w,up=w>t.w,dn=w<t.w,why=r&&r.whys&&r.whys[e.n];
     return '<div class="lr"><div><b>'+esc(e.n)+'</b><span>'+esc(e.bw?bwStr(e,t):setsStr(t))+(why?' · '+esc(why):'')+'</span></div>'+(e.bw?'':'<div class="lx" style="color:'+(up?'var(--green)':dn?'var(--err)':'#cfcfcf')+'"><span class="ic">'+(up?'trending_up':dn?'trending_down':'trending_flat')+'</span>'+w+' lb</div>')+'</div>'}).join("");
@@ -452,8 +475,8 @@ function finHTML(at){
 function updHTML(){
   const at=finAt(view);if(at)return finHTML(at);
   const core=isCore(view),allIn=dayEx(view).every(e=>todayOf(e).length);
-  const err=lastUpd&&lastUpd.err&&lastUpd.day===view&&!lifts.some(x=>x.date===today()&&wOf(x)===keyOf(view))?'<p class="err" role="alert" style="margin:8px 0 0">'+esc(lastUpd.err)+'</p>':'';
-  return '<div class="card"><h2>Done for today?</h2><p class="meta">'+(core?"Saves the exercises you changed and your note. Doesn't change your weights.":allIn?'All saved. Tap Finish to wrap up '+esc(dayName(view))+'.':'Saves the exercises you changed and sets next time\'s weights. Same as last time? Tap Save on it.')+'</p>'+
+  const err=lastUpd&&lastUpd.err&&lastUpd.day===view&&!lifts.some(x=>x.date===logDay(view)&&wOf(x)===keyOf(view))?'<p class="err" role="alert" style="margin:8px 0 0">'+esc(lastUpd.err)+'</p>':'';
+  return '<div class="card"><h2>'+(logDay(view)===today()?'Done for today?':'Done with '+esc(dayName(view))+'?')+'</h2><p class="meta">'+(core?"Saves the exercises you changed and your note. Doesn't change your weights.":allIn?'All saved. Tap Finish to wrap up '+esc(dayName(view))+'.':'Saves the exercises you changed and sets next time\'s weights. Same as last time? Tap Save on it.')+'</p>'+
    '<textarea class="note" id="unote" placeholder="'+(core?'How did it feel? (optional)':'How did it feel? Anything hurt, too easy or too hard? (optional)')+'">'+esc(noteDraft)+'</textarea>'+err+
    '<div class="row">'+(core?'<button class="btn" id="upd"><span class="ic">check</span>Finish core day</button>':'<button class="btn" id="upd"><span class="ic">auto_fix_high</span>Finish &amp; update plan</button><button class="btn2" id="skipday"><span class="ic">event_busy</span>Skip this workout</button>')+'</div></div>';
 }
@@ -529,7 +552,7 @@ function setTabs(){
   if(!isLift(view)&&view!=="add"){p.style.display="none";p.innerHTML="";return}
   p.style.display="";
   p.innerHTML=DAYS.map(l=>{const src=srcOf(l),rest=src==="rest",td=l===todayWd();
-    const ok=!rest&&(lifts.some(x=>x.date===wdDate(l)&&!x.skip&&wOf(x)===keyOf(l))||(td&&finAt(l)>0));
+    const ok=!rest&&(dayDone(l)||(td&&finAt(l)>0));
     return '<button role="tab" aria-label="'+esc(dayName(l)+", "+srcName(src)+(td?", today":""))+'" data-v="'+esc(l)+'" aria-selected="'+(l===view)+'"'+(td?' class="td"':'')+'>'+(rest?'':'<span class="dot'+(ok?' ok':'')+'">'+(ok?'<span class="ic">check</span>':'')+'</span>')+dayName(l).slice(0,3)+' <span class="wl">'+esc(srcShort(src))+'</span></button>'}).join("")+
     '<button role="tab" class="add" data-v="add" aria-label="Add or change workouts" aria-selected="'+(view==="add")+'"><span class="ic">add</span>Add</button>';
   const sel=p.querySelector('[aria-selected="true"]');if(sel&&sel.scrollIntoView)try{sel.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}
@@ -550,7 +573,8 @@ function render(){
   if(view==="add"){$("#title").textContent="Your workouts";$("#sub").textContent="Your days, and workouts from Claude";m.innerHTML=addHTML();return}
   if(!isLift(view))view=nextLetter();
   const src=srcOf(view),cu=cw(src),core=src==="D",bw=isBw(view);
-  let lockNote="";
+  const past=isPast(view)&&src!=="rest",onDay=logDay(view)!==today();
+  const lockNote=past?'<div class="card"><h2>When did you do it?</h2><div class="row"><button class="chip" data-ld="day" aria-pressed="'+onDay+'">'+esc(fmtD(wdDate(view)))+'</button><button class="chip" data-ld="today" aria-pressed="'+!onDay+'">Today</button></div></div>':"";
   if(src==="rest"){$("#title").textContent=dayName(view);$("#sub").textContent="Week "+w+" · Rest day";keepAwake(false);lastLiftView=view;m.innerHTML='<div class="card"><h2>Rest day</h2><p class="meta">Take it easy. A walk is fine. Want to train today? Pick a workout below.</p>'+pickHTML(src)+'</div>';return}
   $("#title").textContent=dayName(view);
   keepAwake(true);
@@ -598,17 +622,17 @@ function cardHTML(e,i){
   const S=isLift(view)&&isShort(view)&&!e.u?Math.min(2,e.s):e.s;
   if(draft[k]&&draft[k].reps.length!==S&&!draft[k].touched)draft[k]=null;
   const dr=draft[k]||(draft[k]=newDraft(e,nx,h,S));if(!dr.ws){dr.ws=Array(e.s).fill("");dr.wed=Array(e.s).fill(false)}
-  const use=e.bw?'<b>Bodyweight</b>':'<b>'+esc(dr.w===''?nx.w:dr.w)+' lb</b><span>'+(nx.src==='start'?'starting weight':nx.src==='coach'?'from weekly review':nx.src==='comeback'?nx.off+' days off, ease back in':'today')+'</span>'+'';
+  const use=e.bw?'<b>Bodyweight</b>':'<b>'+esc(dr.w===''?nx.w:dr.w)+' lb</b><span>'+(nx.src==='start'?'starting weight':nx.src==='coach'?'from weekly review':nx.src==='comeback'?nx.off+' days off, ease back in':logDay(view)===today()?'today':'suggested')+'</span>'+'';
   let body;
   if(todayDone.length&&!dr.again){
     const t=todayDone[todayDone.length-1];
-    if(t.skip)body='<div class="res">Skipped today. Weight stays the same next time.</div><button class="lnk" data-del="'+esc(t.id)+'">Undo skip</button>';else
+    if(t.skip)body='<div class="res">Skipped. Weight stays the same next time.</div><button class="lnk" data-del="'+esc(t.id)+'">Undo skip</button>';else
     body='<div class="res '+t.k+'">'+(isPR(t)&&!e.bw?'<strong style="color:var(--primary)">New best!</strong> About '+best(t)+' lb for 1 rep.<br>':'')+esc(e.bw?bwStr(e,t):setsStr(t))+'.<br>'+esc(t.v)+(e.bw?'':' Next: <strong>'+t.next+' lb</strong>')+'</div><button class="lnk" data-again="'+k+'">Redo</button>';
   }else{
     body=(e.bw?'<div class="row"><span class="lbl">'+(e.u==="sec"?"Seconds":"Reps")+' each set (leave a box empty for a set you skipped)</span>'+dr.reps.map((r,j)=>'<input class="num" inputmode="numeric" type="number" aria-label="Set '+(j+1)+' '+unit(e)+'" placeholder="Set '+(j+1)+'" data-r="'+k+'" data-j="'+j+'" value="'+esc(r)+'">').join("")+'</div>':
     '<div class="sets"><div class="sh"><span></span><span>Weight (lb)</span><span>Reps</span></div>'+dr.reps.map((r,j)=>'<div class="set"><span class="sn">Set '+(j+1)+'</span><input class="num'+(dr.wed[j]?' ed':'')+'" inputmode="decimal" type="number" aria-label="Set '+(j+1)+' weight" data-sw="'+k+'" data-j="'+j+'" value="'+esc(dr.ws[j]!==''?dr.ws[j]:dr.w)+'"><input class="num" inputmode="numeric" type="number" aria-label="Set '+(j+1)+' reps" placeholder="'+e.lo+'–'+e.hi+'" data-r="'+k+'" data-j="'+j+'" value="'+esc(r)+'"></div>').join("")+'</div>')+
     (dr.pre?'<p class="meta" style="margin:-4px 0 8px">Reps filled in from last time. Change any that were different.</p>':'')+'<div class="row"><span class="lbl">Reps left in the tank after the last set</span>'+[0,1,2,3,4,5].map(n=>'<button class="chip" data-left="'+k+'" data-n="'+n+'" aria-pressed="'+(dr.left===n)+'">'+(n===5?"5+":n)+'</button>').join("")+'</div>'+
-    '<div class="row"><button class="btn" data-save="'+k+'"><span class="ic">check</span>Save</button>'+(e.u==="sec"?'<button class="btn2" data-hold="'+k+'"><span class="ic">timer</span>Hold '+holdTgt(e)+'s'+(e.sd?' each side':'')+'</button>':'')+'<button class="lnk" data-skip="'+k+'">Skip today</button></div><div class="err" id="err'+k+'"></div>';
+    '<div class="row"><button class="btn" data-save="'+k+'"><span class="ic">check</span>Save</button>'+(e.u==="sec"?'<button class="btn2" data-hold="'+k+'"><span class="ic">timer</span>Hold '+holdTgt(e)+'s'+(e.sd?' each side':'')+'</button>':'')+'<button class="lnk" data-skip="'+k+'">'+(logDay(view)===today()?"Skip today":"Skip")+'</button></div><div class="err" id="err'+k+'"></div>';
   }
   const last=h.slice(-3).reverse().map(x=>'<div><span>'+fmtD(x.date)+' · '+esc(x.ws&&x.ws.some(v=>v!==x.ws[0])?x.reps.map((r,i)=>r+"×"+x.ws[i]).join(", "):e.bw?bwStr(e,x):x.w+" lb × "+x.reps.join("/"))+'</span><button data-del="'+esc(x.id)+'">Delete</button></div>').join("");
   const isDone=todayDone.length&&!dr.again;
@@ -632,7 +656,7 @@ function cardioHTML(w){
 function guideHTML(){
   const R=[["Too heavy","Drop 10%"],["Right","Same weight"],["Top of range","Add 5–10 lb"],["Way too easy","Add 10–20 lb"],["Stuck 3 times","Drop 10%"],["Skipped","No change"]];
   return '<div class="card"><h2>Your week</h2><ul>'+slots().map(x=>'<li><strong>'+dayName(x.id).slice(0,3)+':</strong> '+esc(srcName(x.src))+(x.src==="rest"||x.src==="D"?'':' + walk')+'</li>').join("")+'</ul><p class="meta">Change a day in its <strong>Change workout</strong> menu, or under Add.</p></div>'+
-  '<div class="card"><h2>Each day</h2><ul><li>Today opens first.</li><li>Missed a day? Open it and do it today.</li><li>Can\'t make it? Tap Skip this workout.</li></ul></div>'+
+  '<div class="card"><h2>Each day</h2><ul><li>Today opens first.</li><li>Missed a day? Open it, tap Today and do it.</li><li>Did it but forgot to log it? Open that day and log it. It saves under that day\'s date.</li><li>Can\'t make it? Tap Skip this workout.</li></ul></div>'+
   '<div class="card"><h2>Your own workouts</h2><p class="meta">Tap <strong>Add</strong> at the end of the day list. Copy the request, send it to Claude, then paste what Claude writes back. Then pick it for any day.</p></div>'+
   '<div class="card"><h2>No gym?</h2><p class="meta">Tap <strong>Change workout</strong> at the top of the day and pick the body-weight version. 30 min, counts the same.</p></div>'+
   '<div class="card"><h2>Each exercise</h2><ol><li>Lift the weight shown.</li><li>Type your reps and how many you had left.</li><li>Tap Save.</li></ol></div>'+
@@ -663,7 +687,7 @@ function buildLift(k,defLeft){
   const left=dr.left==null?defLeft:dr.left;
   if(left==null)return{err:"Tap how many reps you had left."};
   const j=judgeSets(e,ws,reps,left);
-  const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,date:today(),t:Date.now(),w,ws,reps,tot:reps.reduce((a,b)=>a+b,0),left,next:j.next,v:j.v,k:j.k};
+  const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,...stamp(logDay(view)),w,ws,reps,tot:reps.reduce((a,b)=>a+b,0),left,next:j.next,v:j.v,k:j.k};
   if(e.wk)o.wk=e.wk;
   if(isLift(view)){o.day=keyOf(view);o.wd=view}
   return{o};
@@ -679,6 +703,7 @@ document.addEventListener("click",ev=>{
   if(d.left){draft[d.left].left=+d.n;draft[d.left].touched=true;b.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));return}
   if(d.hold){startHold(+d.hold);return}
   if(d.export){doExport(d.export);return}
+  if(d.ld){setLogDay(view,d.ld);render();return}
   if(d.short){setShort(d.short,!isShort(d.short));render();scrollTo(0,0);return}
   if(d.again){draft[d.again].again=true;render();return}
   if(d.edit){draft[d.edit].edit=true;render();const i=document.querySelector('[data-w="'+d.edit+'"]');i&&i.focus();return}
@@ -689,26 +714,26 @@ document.addEventListener("click",ev=>{
     setTimeout(()=>{const n=document.querySelector('.card.on');n&&n.scrollIntoView({behavior:'smooth',block:'start'})},50);
     return;
   }
-  if(d.skip){const k=+d.skip,e=EX[k];const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,date:today(),t:Date.now(),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};if(e.wk)o.wk=e.wk;if(isLift(view)){o.day=keyOf(view);o.wd=view}if(draft[k])draft[k].again=false;if(store.local)store.save("lifts",o);else{lifts.push(o);render();store.save("lifts",o)}return}
+  if(d.skip){const k=+d.skip,e=EX[k];const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,...stamp(logDay(view)),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};if(e.wk)o.wk=e.wk;if(isLift(view)){o.day=keyOf(view);o.wd=view}if(draft[k])draft[k].again=false;if(store.local)store.save("lifts",o);else{lifts.push(o);render();store.save("lifts",o)}return}
   if(d.del){const o=lifts.find(x=>x.id===d.del);if(o){store.hide("lifts",o);if(!o.skip)undoToast("Deleted.",()=>store.unhide("lifts",o))}return}
   if(d.ctype){draft.c.type=d.ctype;render();if(d.ctype==="Other"){const o=document.getElementById("cother");o&&o.focus()}return}
   if(b.id==="skipday"&&LIFTS.includes(view)){
   if(!b.dataset.sure){b.dataset.sure="1";b.innerHTML='<span class="ic">warning</span>Tap again to skip';return}
-  const cur=view;dayEx(cur).forEach(e=>{if(todayOf(e).length)return;const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,date:today(),t:Date.now(),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};if(e.wk)o.wk=e.wk;o.day=keyOf(cur);o.wd=cur;if(store.local)store.save("lifts",o);else{lifts.push(o);store.save("lifts",o)}});
-  const np=Object.assign({},plan||{});np.done=(plan&&Array.isArray(plan.done)?plan.done.filter(x=>x.date===today()&&x.l!==cur):[]).concat({date:today(),l:cur,t:Date.now()+1});store.savePlan(np);
+  const cur=view,D=logDay(cur);dayEx(cur).forEach(e=>{if(todayOf(e).length)return;const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:e.n,...stamp(logDay(view)),skip:true,w:0,reps:[],tot:0,left:null,next:null,v:"Skipped",k:""};if(e.wk)o.wk=e.wk;o.day=keyOf(cur);o.wd=cur;if(store.local)store.save("lifts",o);else{lifts.push(o);store.save("lifts",o)}});
+  const np=Object.assign({},plan||{});np.done=doneWith(D,cur,Date.now()+1);store.savePlan(np);
   lastUpd=null;view=upNext();render();scrollTo(0,0);undoToast(dayName(cur)+" skipped. Up next: "+dayName(view)+".");return}
-  if(b.id==="undoplan"&&lastUpd&&lastUpd.p){const pv=lastUpd.prev;store.savePlan(Object.assign({},pv||{},{done:lastUpd.p.done||(pv&&pv.done)||[],updated:pv&&pv.updated||0}));lastUpd={undone:true,changes:[],day:lastUpd.day,at:lastUpd.at};render();goFin();return}
+  if(b.id==="undoplan"&&lastUpd&&lastUpd.p){const pv=lastUpd.prev;store.savePlan(Object.assign({},pv||{},{done:lastUpd.p.done||(pv&&pv.done)||[],updated:pv&&pv.updated||0}));lastUpd={undone:true,changes:[],day:lastUpd.day,date:lastUpd.date,at:lastUpd.at};render();goFin();return}
   if(b.id==="upd"&&isLift(view)){
-    const cur=view,core=isCore(cur),txt=($("#unote")?.value||"").trim().slice(0,1000);
+    const cur=view,D=logDay(cur),core=isCore(cur),txt=($("#unote")?.value||"").trim().slice(0,1000);
     if(!pending)saveFail=false;
     saveTouched(cur);
-    if(!lifts.some(x=>x.date===today()&&wOf(x)===keyOf(cur))&&!(core&&txt)){lastUpd={err:"Nothing to finish yet. Save or skip at least one "+(core?"Core":dayName(cur))+" exercise first.",day:cur};render();goFin();return}
-    if(txt){const no={id:Date.now().toString(36),date:today(),t:Date.now(),text:txt,workout:keyOf(cur)};if(!store.local)notes.push(no);store.saveNote(no)}
+    if(!lifts.some(x=>x.date===D&&wOf(x)===keyOf(cur))&&!(core&&txt)){lastUpd={err:"Nothing to finish yet. Save or skip at least one "+(core?"Core":dayName(cur))+" exercise first.",day:cur};render();goFin();return}
+    if(txt){const no={id:Date.now().toString(36),date:D,t:Date.now(),text:txt,workout:keyOf(cur)};if(!store.local)notes.push(no);store.saveNote(no)}
     noteDraft="";
-    if(core){lastUpd={changes:[],day:cur,at:Date.now()+1};try{localStorage.setItem("corefin",JSON.stringify({date:today(),l:cur,t:lastUpd.at}))}catch(e){}}
+    if(core){lastUpd={changes:[],day:cur,date:D,at:Date.now()+1};try{localStorage.setItem("corefin",JSON.stringify({date:D,l:cur,t:lastUpd.at}))}catch(e){}}
     else{
-      const prev=plan||null;lastUpd=Object.assign(review(txt),{prev,day:cur,at:Date.now()});
-      lastUpd.p.done=(prev&&Array.isArray(prev.done)?prev.done.filter(x=>x.date===today()&&x.l!==cur):[]).concat({date:today(),l:cur,t:lastUpd.p.updated});
+      const prev=plan||null;lastUpd=Object.assign(review(txt),{prev,day:cur,date:D,at:Date.now()});
+      lastUpd.p.done=doneWith(D,cur,lastUpd.p.updated);
       store.savePlan(lastUpd.p);
     }
     try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}

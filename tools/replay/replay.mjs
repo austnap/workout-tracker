@@ -127,6 +127,46 @@ async function finishCheck(page) {
   return out;
 }
 
+// Logging an earlier day must save under that day's date, check that day off and never count as newer
+// than what was lifted after it. Runs on a made-up Tuesday with its own small history.
+async function pastDayCheck(browser, file) {
+  const page = await browser.newPage(), out = [];
+  page.setDefaultTimeout(5000);
+  await page.clock.setFixedTime(new Date(2026, 11, 22, 10, 0));
+  await page.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort());
+  await page.goto("file://" + resolve(withHook(file)));
+  await page.waitForFunction(() => window.__wt && window.__wt("ready") === true, null, { timeout: 15000 });
+  const run = (s) => page.evaluate((s) => window.__wt(s), s);
+  const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${what}: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`); };
+  const checked = (d) => page.locator(`#pills [data-v="${d}"] .dot.ok`).count();
+  const log = async (k, reps) => {
+    await page.locator(`[data-r="${k}"]`).first().fill(String(reps));
+    await page.locator(`[data-left="${k}"]`).nth(1).click();
+    await page.locator(`[data-save="${k}"]`).click();
+  };
+  const [k, k2, k3] = await run(`dayEx("mon").slice(0, 3).map((e) => EX.indexOf(e))`);
+  // A newer log of the same lift, from today, with a plan saved after it.
+  await run(`(() => { const e = EX[${k}]; store.save("lifts", { id: "new", ex: e.n, date: today(), t: Date.now() - 1000, w: 500, ws: [500], reps: [5], tot: 5, left: 1, next: 500, v: "", k: "", day: "zz", wd: "tue" }); store.savePlan({ weights: { [EX[${k2}].n]: 5 }, updated: Date.now() - 500 }); })()`);
+  await page.locator('#pills [data-v="mon"]').click();
+  same("Monday before logging", await checked("mon"), 0);
+  await log(k, 8); await log(k2, 8);
+  same("dates saved from Monday's page", await run(`lifts.filter((x) => x.wd === "mon").map((x) => x.date)`), ["2026-12-21", "2026-12-21"]);
+  same("Monday's check", await checked("mon"), 1);
+  same("latest log of the lift", await run(`hist(EX[${k}].n).pop().id`), "new");
+  same("a late entry beats the older plan", await run(`nextFor(EX[${k2}]).src`), "log");
+  await page.locator("#upd").click();
+  same("Finish on Monday", await run(`[!!document.getElementById("fin"), plan.done.map((x) => x.date + x.l)]`), [true, ["2026-12-21mon"]]);
+  await page.locator('#pills [data-v="tue"]').click();
+  same("Tuesday still open", await run(`[!!document.getElementById("fin"), logDay("tue")]`), [false, "2026-12-22"]);
+  // Making up a missed day today still logs today.
+  await page.locator('#pills [data-v="mon"]').click();
+  await page.locator('[data-ld="today"]').click();
+  await log(k3, 9);
+  same("Monday's workout done today", await run(`lifts[lifts.length - 1].date`), "2026-12-22");
+  await page.close();
+  return out;
+}
+
 const fails = [], diffs = [];
 const browser = await chromium.launch();
 try {
@@ -138,6 +178,7 @@ try {
   if (cur.historyChanged) fails.push("opening the app changed the saved history");
   if (cur.hideOk === false) fails.push("Delete erased a log instead of hiding it, or Undo didn't bring it back");
   for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
+  for (const f of await pastDayCheck(browser, htmlPath)) fails.push("Past day check, " + f);
   for (const f of cur.finish) fails.push("Logging check, day " + f);
   const lifts = seed.lifts.filter((x) => !x.skip);
   const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
