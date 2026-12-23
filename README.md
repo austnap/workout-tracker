@@ -47,7 +47,7 @@ To start over in the standalone build, open your browser's developer tools and d
 
 - **Workouts:** paste in a new workout, or remove any workout from the menus. Remove adds its id to `lists/off`. The workout and its past logs stay saved, days that used it become rest days, and **Add back** or Undo reverses it.
 - **Week:** pick the workout for each weekday.
-- **Theme:** 20 themes, 8 of them in the style of Google, IBM, Uber and GitHub (light and dark). Every color on the page is a CSS variable. `THEMES` holds each theme's main colors, heading font and corner sizes, and `themeVars()` works out the shades in between. The pick is saved to `lists/plan/theme` and kept on the device so the next open starts in it. The replay check fails if a theme's text drops below a 4.5:1 contrast.
+- **Theme:** 32 themes, 20 of them in the style of well-known apps (Google, IBM, Uber, GitHub, Notion, Superhuman, Linear, Apple, Spotify, Stripe, Strava and Duolingo). Every color on the page is a CSS variable. `THEMES` holds each theme's main colors, heading font and corner sizes, and `themeVars()` works out the shades in between. The pick is saved to `lists/plan/theme` and kept on the device so the next open starts in it. The replay check fails if a theme's text drops below a 4.5:1 contrast.
 
 ## Editing: one source
 
