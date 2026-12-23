@@ -70,7 +70,8 @@ async function snapshot(browser, file, seed) {
   // Visit every screen, like opening each tab.
   const snap = await page.evaluate(() => window.__wt(`(() => {
     const visited = [];
-    for (const v of [...new Set([...DAYS, "log", "cardio", "guide", "add"])]) { try { view = v; render(); visited.push(v); } catch (e) { visited.push(v + " FAILED: " + e.message); } }
+    for (const v of [...new Set([...DAYS, "log", "cardio"])]) { try { view = v; render(); visited.push(v); } catch (e) { visited.push(v + " FAILED: " + e.message); } }
+    if (typeof SETS !== "undefined") for (const [k] of SETS) { try { view = "settings"; setSec = k; render(); visited.push("settings " + k); } catch (e) { visited.push("settings " + k + " FAILED: " + e.message); } }
     const out = { next: nextLetter(), visited, weights: {}, labels: {}, rules: {}, days: {} };
     for (const d of DAYS) out.days[d] = dayEx(d).map((e) => e.n);
     for (const e of EX) if (!e.off) out.weights[(e.wk ? e.wk + ":" : "") + e.n] = nextFor(e).w;
@@ -89,6 +90,7 @@ async function snapshot(browser, file, seed) {
   })()`));
   const after = await page.evaluate(() => JSON.stringify(["lifts", "cardio", "notes"].map((k) => localStorage.getItem(k))));
   const finish = await finishCheck(page);
+  if (await page.evaluate(() => window.__wt("typeof SETS") !== "undefined")) finish.push(...(await settingsCheck(page)).map((x) => "Settings: " + x));
   const frozen = await page.evaluate(() => JSON.parse(localStorage.getItem("labels") || "{}"));
   await page.close();
   return { ...snap, errors, frozen, finish, historyChanged: before !== after };
@@ -167,6 +169,46 @@ async function pastDayCheck(browser, file) {
   return out;
 }
 
+// Settings: removing a workout must only hide it. Logs, their day and the workout itself stay, Undo puts the
+// week back, and a theme survives a reload with readable text.
+async function settingsCheck(page) {
+  const out = [], run = (s) => page.evaluate((s) => window.__wt(s), s);
+  const state = () => run(`JSON.stringify([localStorage.getItem("lifts"), localStorage.getItem("customs"), allLifts().map((x) => wOf(x)), slots()])`);
+  const was = await state(), week = await run("JSON.stringify(slots())");
+  const logs = JSON.parse(was).slice(0, 3).join();
+  for (const src of await run("ALLSRC()")) {
+    await run(`(() => { view = "settings"; setSec = "workouts"; render(); })()`);
+    await page.locator(`[data-woff="${src}"]`).click();
+    if (JSON.parse(await state()).slice(0, 3).join() !== logs) out.push(`removing ${src} changed past logs or erased the workout`);
+    if (await run(`slots().some((x) => x.src === ${JSON.stringify(src)})`)) out.push(`${src} was removed but is still on the week`);
+    await run(`(() => { setSec = "week"; render(); })()`);
+    if (await page.locator(`.wsel option[value="${src}"]`).count()) out.push(`${src} was removed but is still in the menus`);
+    await page.locator("#undo button").click();
+    if (await run("JSON.stringify(slots())") !== week || await run("off.size")) out.push(`Undo didn't bring ${src} back`);
+  }
+  if (await state() !== was) out.push("removing and undoing left something changed");
+  const themes = await run("THEMES.map((t) => t.id)");
+  for (const id of themes) {
+    await run(`(() => { view = "settings"; setSec = "theme"; render(); })()`);
+    await page.locator(`[data-theme="${id}"]`).click();
+    const low = await run(`(() => {
+      const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue("--" + n).trim();
+      const px = (c) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = (c) => { const [r, g, b] = px(c).map((n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const cr = (a, b) => { const [x, y] = [lum(v(a)), lum(v(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const pairs = [];
+      for (const bg of ["bg", "card", "field", "done"]) for (const t of ["fg", "fg2", "on-surface-v", "primary", "green", "err"]) pairs.push([t, bg]);
+      pairs.push(["on-primary", "primary"], ["on-sel", "sel"], ["on-sel2", "sel"], ["fg", "nav-on"], ["fg3", "card"], ["fg4", "pill"], ["ok-t", "card"], ["err-t", "err-bg"], ["fg", "pop"], ["tb-t", "on-primary"]);
+      return pairs.map(([a, b]) => [a, b, cr(a, b)]).filter((x) => x[2] < 4.5).map((x) => x[0] + " on " + x[1] + " " + x[2].toFixed(2));
+    })()`);
+    if (low.length) out.push(`theme ${id} has hard-to-read text: ${low.join(", ")}`);
+  }
+  const last = themes[themes.length - 1];
+  await page.reload();
+  if (await page.evaluate(() => localStorage.getItem("theme")) !== last || !(await page.locator("#themecss").count())) out.push("the theme didn't survive a reload");
+  return out;
+}
+
 const fails = [], diffs = [];
 const browser = await chromium.launch();
 try {
@@ -179,7 +221,7 @@ try {
   if (cur.hideOk === false) fails.push("Delete erased a log instead of hiding it, or Undo didn't bring it back");
   for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
   for (const f of await pastDayCheck(browser, htmlPath)) fails.push("Past day check, " + f);
-  for (const f of cur.finish) fails.push("Logging check, day " + f);
+  for (const f of cur.finish) fails.push(f.startsWith("Settings: ") ? f : "Logging check, day " + f);
   const lifts = seed.lifts.filter((x) => !x.skip);
   const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
   if (unlabeled.length) fails.push(`${unlabeled.length} past logs no longer belong to any day: ${[...new Set(unlabeled)].join(", ")}`);
