@@ -43,6 +43,12 @@ To start over in the standalone build, open your browser's developer tools and d
 4. **Opening screen:** The app always opens on your next workout in the rotation.
 5. **Workout D:** A light core day (about 15 min, all bodyweight) to pair with a 30–45 min walk on an off day. It sits outside the A, B, C rotation, never locks and never changes your lifting weights. Log the walk in Cardio as **Walk**.
 
+## Settings
+
+- **Workouts:** paste in a new workout, or remove any workout from the menus. Remove adds its id to `lists/off`. The workout and its past logs stay saved, days that used it become rest days, and **Add back** or Undo reverses it.
+- **Week:** pick the workout for each weekday.
+- **Theme:** 12 themes. Every color on the page is a CSS variable. `THEMES` holds each theme's main colors, heading font and corner sizes, and `themeVars()` works out the shades in between. The pick is saved to `lists/plan/theme` and kept on the device so the next open starts in it. The replay check fails if a theme's text drops below a 4.5:1 contrast.
+
 ## Editing: one source
 
 `app/index.html` is the source. `standalone/index.html` is the same file except two marked parts (`build:head` and `build:connect`, the page head and how it connects to storage). After editing `app/`, run `node tools/sync.mjs` to rebuild `standalone/`. CI fails if they drift.
@@ -55,8 +61,8 @@ To start over in the standalone build, open your browser's developer tools and d
 
 ## Safety net
 
-- **Export:** the Guide tab has a **Your data** card with **Download** and **Copy**. The file holds every lift log, cardio entry, note, custom workout, the days lineup and the plan.
-- **Daily backup:** a scheduled run saves all site data to a private repo every night with `tools/weekly-review/fs.mjs backup`, then writes the time with `fs.mjs stamp`. The Guide tab shows it as "Last backup". The backup refuses to overwrite itself if a lot of history suddenly vanished.
+- **Export:** Settings has a **Data** page with **Download** and **Copy**. The file holds every lift log, cardio entry, note, custom workout, the removed list, the days lineup and the plan.
+- **Daily backup:** a scheduled run saves all site data to a private repo every night with `tools/weekly-review/fs.mjs backup`, then writes the time with `fs.mjs stamp`. Settings > Data shows it as "Last backup". The backup refuses to overwrite itself if a lot of history suddenly vanished.
 - **Replay:** `tools/replay/replay.mjs` loads a history file into `app/index.html` in a headless browser and checks that every screen opens, nothing in the history changes and every past log keeps its day. With `--base old.html` it also lists any weight or rule result that would change (the plan diff). Pull requests run it on `tools/replay/sample-data.json`. The real history is replayed in the private backup run, since this repo is public.
 
 ```sh
