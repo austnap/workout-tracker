@@ -198,7 +198,7 @@ async function settingsCheck(page) {
       const cr = (a, b) => { const [x, y] = [lum(v(a)), lum(v(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
       const pairs = [];
       for (const bg of ["bg", "card", "field", "done"]) for (const t of ["fg", "fg2", "on-surface-v", "primary", "green", "err"]) pairs.push([t, bg]);
-      pairs.push(["on-primary", "primary"], ["on-sel", "sel"], ["on-sel2", "sel"], ["fg", "nav-on"], ["fg3", "card"], ["fg4", "pill"], ["ok-t", "card"], ["err-t", "err-bg"], ["fg", "pop"], ["tb-t", "on-primary"]);
+      pairs.push(["on-primary", "primary"], ["on-sel", "sel"], ["on-sel2", "sel"], ["fg", "nav-on"], ["fg3", "card"], ["fg4", "pill"], ["ok-t", "card"], ["err-t", "err-bg"], ["fg", "pop"], ["on-btn", "btn"], ["tb-t", "on-primary"]);
       return pairs.map(([a, b]) => [a, b, cr(a, b)]).filter((x) => x[2] < 4.5).map((x) => x[0] + " on " + x[1] + " " + x[2].toFixed(2));
     })()`);
     if (low.length) out.push(`theme ${id} has hard-to-read text: ${low.join(", ")}`);
