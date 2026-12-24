@@ -724,7 +724,7 @@ function cardHTML(e,i){
   if(isDone)return '<div class="card done"><h2>'+(todayDone[todayDone.length-1].skip?'<span class="ic">remove_circle</span>':'<span class="ic">check_circle</span>')+esc(e.n)+'</h2>'+body+'</div>';
   return '<div class="card'+(k===firstOpen?' on':'')+'"><h2>'+esc(e.n)+'</h2><p class="meta">'+S+' sets × '+e.lo+'–'+e.hi+' '+unit(e)+' · rest '+mmss(e.r)+'</p><div class="use">'+use+'</div>'+body+how+'</div>';
 }
-const CTYPES=["After-lift walk","Walk","Incline walk","Hike","Bike","Elliptical","Rowing","Swim","Intervals"];
+const CTYPES=["After-lift walk","Walk","Incline walk","Hike","Bike","Elliptical","Rowing","Swim","Pickleball","Intervals"];
 function cardioTypes(){const seen=[];cardio.slice().sort((a,b)=>b.t-a.t).forEach(x=>{const t=String(x.type||"").trim();if(t&&t!=="Other"&&!CTYPES.includes(t)&&!seen.includes(t)&&seen.length<6)seen.push(t)});return CTYPES.concat(seen,["Other"])}
 function cardioHTML(w){
   const mins=weekMinutes(),pct=Math.min(100,mins/150*100);
