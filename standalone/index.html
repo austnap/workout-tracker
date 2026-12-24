@@ -377,6 +377,10 @@ function stamp(d){
   const c=new Date(),x=parseD(d);x.setHours(c.getHours(),c.getMinutes(),c.getSeconds(),c.getMilliseconds());
   return{date:d,t:Math.max(x.getTime(),...lifts.filter(y=>y.date===d).map(y=>y.t+1)),at:n};
 }
+/* A day with no lifts but 30+ min of non-walk cardio (like pickleball) counts as done and shows that cardio instead. */
+const WALKS=["After-lift walk","Walk","Incline walk"];
+const cardioDay=l=>{if(!WD.includes(l))return null;const d=wdDate(l);if(d>today()||lifts.some(x=>!x.skip&&x.date===d))return null;const c=cardio.filter(x=>x.date===d&&!WALKS.includes(x.type));const min=c.reduce((a,b)=>a+(+b.min||0),0);if(min<30)return null;const top=c.slice().sort((a,b)=>b.min-a.min)[0];return{type:top.type,min}};
+const cardioCard=l=>{const c=cardioDay(l);return c?'<div class="card"><h2><span class="ic" style="margin-right:6px">check_circle</span>'+esc(c.type)+' · '+c.min+' min</h2><p class="meta">Logged in Cardio. It counts as this day\'s workout.</p></div>':''};
 /* A weekday is done if its workout was logged on that date, or later this week from that day's page. */
 const dayDone=l=>{const key=keyOf(l),i=WD.indexOf(l),d0=wdDate(l);return lifts.some(x=>!x.skip&&wOf(x)===key&&(x.date===d0?!(WD.indexOf(x.wd)>=0&&WD.indexOf(x.wd)<i):x.wd===l&&x.date>d0&&x.date<=today()))};
 
@@ -648,9 +652,9 @@ function setTabs(){
   if(view==="settings"){p.style.display="";p.innerHTML=SETS.map(([k,n])=>'<button role="tab" data-set="'+k+'" aria-selected="'+(k===setSec)+'">'+n+'</button>').join("");p.scrollLeft=0;return}
   if(!isLift(view)){p.style.display="none";p.innerHTML="";return}
   p.style.display="";
-  p.innerHTML=DAYS.map(l=>{const src=srcOf(l),rest=src==="rest",td=l===todayWd();
-    const ok=!rest&&(dayDone(l)||(td&&finAt(l)>0));
-    return '<button role="tab" aria-label="'+esc(dayName(l)+", "+srcName(src)+(td?", today":""))+'" data-v="'+esc(l)+'" aria-selected="'+(l===view)+'"'+(td?' class="td"':'')+'>'+(rest?'':'<span class="dot'+(ok?' ok':'')+'">'+(ok?'<span class="ic">check</span>':'')+'</span>')+dayName(l).slice(0,3)+' <span class="wl">'+esc(srcShort(src))+'</span></button>'}).join("");
+  p.innerHTML=DAYS.map(l=>{const src=srcOf(l),cd=cardioDay(l),rest=src==="rest"&&!cd,td=l===todayWd(),nm2=cd?cd.type:srcShort(src);
+    const ok=!rest&&(!!cd||dayDone(l)||(td&&finAt(l)>0));
+    return '<button role="tab" aria-label="'+esc(dayName(l)+", "+(cd?cd.type:srcName(src))+(td?", today":""))+'" data-v="'+esc(l)+'" aria-selected="'+(l===view)+'"'+(td?' class="td"':'')+'>'+(rest?'':'<span class="dot'+(ok?' ok':'')+'">'+(ok?'<span class="ic">check</span>':'')+'</span>')+dayName(l).slice(0,3)+' <span class="wl">'+esc(nm2)+'</span></button>'}).join("");
   const sel=p.querySelector('[aria-selected="true"]');if(sel&&sel.scrollIntoView)try{sel.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}
 }
 function ring(a,b){const C=2*Math.PI*52,c=2*Math.PI*38;return '<svg class="ring" viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="52" fill="none" style="stroke:var(--track)" stroke-width="10"/><circle cx="64" cy="64" r="52" fill="none" style="stroke:var(--fg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(C*b)+' '+C+'" transform="rotate(-90 64 64)"'+(b>0?'':' visibility="hidden"')+'/><circle cx="64" cy="64" r="38" fill="none" style="stroke:var(--track-g)" stroke-width="12"/><circle cx="64" cy="64" r="38" fill="none" style="stroke:var(--green)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(c*a)+' '+c+'" transform="rotate(-90 64 64)"'+(a>0?'':' visibility="hidden"')+'/></svg>'}
@@ -670,20 +674,21 @@ function render(){
   const src=srcOf(view),cu=cw(src),core=src==="D",bw=isBw(view);
   const past=isPast(view)&&src!=="rest",onDay=logDay(view)!==today();
   const lockNote=past?'<div class="card"><h2>When did you do it?</h2><div class="row"><button class="chip" data-ld="day" aria-pressed="'+onDay+'">'+esc(fmtD(wdDate(view)))+'</button><button class="chip" data-ld="today" aria-pressed="'+!onDay+'">Today</button></div></div>':"";
-  if(src==="rest"){$("#title").textContent=dayName(view);$("#sub").textContent="Week "+w+" · Rest day";keepAwake(false);lastLiftView=view;m.innerHTML='<div class="card"><h2>Rest day</h2><p class="meta">Take it easy. A walk is fine. Want to train today? Pick a workout below.</p>'+pickHTML(src)+'</div>';return}
+  if(src==="rest"){$("#title").textContent=dayName(view);$("#sub").textContent="Week "+w+" · Rest day";keepAwake(false);lastLiftView=view;m.innerHTML=cardioCard(view)+'<div class="card"><h2>Rest day</h2><p class="meta">Take it easy. A walk is fine. Want to train today? Pick a workout below.</p>'+pickHTML(src)+'</div>';return}
   $("#title").textContent=dayName(view);
   keepAwake(true);
   const exs=shownEx(view),doneN=exs.filter(e=>todayOf(e).length).length,sh=isShort(view);
   firstOpen=finAt(view)?-1:EX.indexOf(exs.find(e=>!todayOf(e).length));
   lastLiftView=view;
-  $("#sub").textContent="Week "+w+" · "+srcName(src)+" · "+doneN+" of "+exs.length+" done · "+(sh&&!core?"about 20 min":cu?"about "+(cu.mins||45)+" min":core?"about 15 min + walk":bw?"about 30 min":"about 60 min");
+  const cdv=cardioDay(view);
+  $("#sub").textContent="Week "+w+" · "+(cdv?cdv.type+" · "+cdv.min+" min · done":srcName(src)+" · "+doneN+" of "+exs.length+" done · "+(sh&&!core?"about 20 min":cu?"about "+(cu.mins||45)+" min":core?"about 15 min + walk":bw?"about 30 min":"about 60 min"));
   const mins=weekMinutes();
   const stats='<div class="stats"><div><div class="stat"><small><span class="ic" style="font-size:16px">target</span>'+Math.round(doneN/exs.length*100)+'%</small><b class="n">'+doneN+'/'+exs.length+'</b><span>Exercises done</span></div><div class="stat g"><small><span class="ic" style="font-size:16px">favorite</span>'+Math.min(100,Math.round(mins/150*100))+'%</small><b class="n">'+mins+'</b><span>Cardio min this week</span></div></div>'+ring(doneN/exs.length,Math.min(1,mins/150))+'</div>';
   const note=(plan&&plan.coach&&plan.coach.text?'<div class="card"><h2>Weekly review'+(plan.coach.date?' · '+esc(fmtD(plan.coach.date)):'')+'</h2><p class="meta" style="margin:4px 0 0;white-space:pre-line">'+esc(plan.coach.text)+'</p></div>':'')+(plan&&plan.note?'<div class="card" style="background:var(--pop);color:var(--fg);box-shadow:none"><h2>This week</h2><p class="meta" style="margin:4px 0 0;color:var(--fg)">'+esc(plan.note)+'</p></div>':'');
   const shortBtn=core?'':'<div class="row" style="margin:10px 0 0"><button class="btn2" data-short="'+esc(view)+'"><span class="ic">'+(sh?'undo':'bolt')+'</span>'+(sh?'Back to the full workout':'Short on time? 20-min version')+'</button></div>'+(sh?'<p class="meta" style="margin:8px 0 0">First 3 exercises, 2 sets each. Weights stay the same next time.</p>':'');
   const tog=pickHTML(src);
   // Exercises come first. The menu folds away on top; stats and notes sit under Finish.
-  const top='<details class="card opt" id="opts"'+(optOpen||sh?' open':'')+'><summary><span class="ic">tune</span>'+(core?'Change workout':'Change workout or short on time')+'</summary>'+tog+shortBtn+'</details>'+lockNote,end=updHTML()+stats+note;
+  const top=cardioCard(view)+'<details class="card opt" id="opts"'+(optOpen||sh?' open':'')+'><summary><span class="ic">tune</span>'+(core?'Change workout':'Change workout or short on time')+'</summary>'+tog+shortBtn+'</details>'+lockNote,end=updHTML()+stats+note;
   if(cu){m.innerHTML=top+(cu.warm?'<div class="card slim"><details><summary><h2 style="display:inline">Warmup</h2></summary><ol>'+String(cu.warm).split(";").map(x=>x.trim()).filter(Boolean).map(x=>"<li>"+esc(x)+"</li>").join("")+'</ol></details></div>':'')+exs.map(cardHTML).join("")+(cu.finish&&!sh?'<div class="card"><h2>Finish</h2><p class="meta">'+esc(cu.finish)+'</p></div>':'')+end;return}
   m.innerHTML=top+(core?'<p class="meta" style="margin:4px 0 12px">Go slow and keep your lower back flat.</p>':bw?bwWarmHTML():warmHTML())+exs.map(cardHTML).join("")+
    (core?'<div class="card"><h2>Walk · 30–45 min</h2><p class="meta">Easy pace. Log it in Cardio as Walk so it counts toward your 150 minutes.</p><div class="row"><button class="btn2" data-v="cardio"><span class="ic">directions_walk</span>Log walk</button></div></div>':
