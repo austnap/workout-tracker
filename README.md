@@ -43,6 +43,10 @@ To start over in the standalone build, open your browser's developer tools and d
 4. **Opening screen:** The app always opens on your next workout in the rotation.
 5. **Workout D:** A light core day (about 15 min, all bodyweight) to pair with a 30–45 min walk on an off day. It sits outside the A, B, C rotation, never locks and never changes your lifting weights. Log the walk in Cardio as **Walk**.
 
+## Timers
+
+Timed exercises have a **Start timer** button that fills in the set when it ends. Warmup and cooldown text is read by `timedSteps()`, which adds a timer button for each timed part ("5 min easy walk", "plank 30 sec each side"). Ranges use the low end. Rests and counts under 10 seconds don't get one.
+
 ## Settings
 
 - **Workouts:** paste in a new workout, or remove any workout from the menus. Remove adds its id to `lists/off`. The workout and its past logs stay saved, days that used it become rest days, and **Add back** or Undo reverses it.

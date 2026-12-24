@@ -209,6 +209,50 @@ async function settingsCheck(page) {
   return out;
 }
 
+// Every timed step in a warmup or cooldown needs a timer, and nothing else should get one.
+async function timerCheck(browser, file) {
+  const page = await browser.newPage(), out = [];
+  page.setDefaultTimeout(5000);
+  await page.clock.install({ time: new Date(2026, 11, 22, 10, 0) });
+  await page.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort());
+  await page.goto("file://" + resolve(withHook(file)));
+  await page.waitForFunction(() => window.__wt && window.__wt("ready") === true, null, { timeout: 15000 });
+  const run = (s) => page.evaluate((s) => window.__wt(s), s);
+  const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${what}: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`); };
+  const cases = {
+    "5 min easy walk or bike; First lift: 8 reps with just the bar, 5 reps at about half your work weight": ["Easy walk or bike 300"],
+    "1 min of arm circles, both ways; 10 slow push-ups against a wall": ["Arm circles 60"],
+    "10 bodyweight squats and 30 sec jumping jacks": ["Jumping jacks 30"],
+    "Stretch your chest, shoulders and triceps for 1 minute.": ["Stretch your chest, shoulders and triceps 60"],
+    "Stretch for a minute, then log it": ["Stretch 60"],
+    "Easy 10 to 15 min walk. Log it in Cardio.": ["Easy walk 600"],
+    "5 minute easy walk or stretch, then log it in Cardio": ["Easy walk or stretch 300"],
+    "Child's pose 30 sec, hip stretch 45 sec each side": ["Child's pose 30", "Hip stretch 45 x2"],
+    "30 sec per side hip flexor stretch; Plank 3 x 40s": ["Hip flexor stretch 30 x2", "Plank 40"],
+    "Stretch 30 sec each: chest, quads, calves": ["Stretch 30"],
+    "2 rounds of 20-second high knees; 1.5 min row": ["High knees 20", "Row 90"],
+    "Rest about 45–60 sec between sets so it all fits in 30 min; 10 dead bugs, hold 2 sec each; row 400 m; 3 sets of 8": [],
+  };
+  for (const [t, want] of Object.entries(cases)) same(`timers in "${t}"`, await run(`timedSteps(${JSON.stringify(t)}).map((x) => x.l + " " + x.s + (x.two ? " x2" : ""))`), want);
+  same("a 1-2 min exercise", await run(`(() => { const e = parseWorkout("WORKOUT: x\nPlank | 3 x 1-2 min | bodyweight").ex[0]; return [e.u, e.lo, e.hi]; })()`.replace("\n", "\\n")), ["sec", 60, 120]);
+  // Run one for real: 5 seconds to get set, side 1, switch, side 2, done.
+  await run(`(() => { store.saveCustom({ id: "wt", name: "T", mins: 10, warm: "Hip stretch 20 sec each side", finish: "5 min walk", ex: [{ n: "Test plank", s: 2, lo: 30, hi: 30, u: "sec", bw: 1, w0: 0, st: 0, r: 30, c: "" }], t: 1 }); weekPlan = null; const L = slots().map((x) => ({ ...x })); L.find((x) => x.id === "tue").src = "wt"; store.saveLineup(L); view = "tue"; render(); })()`);
+  const bar = () => page.locator("#timer").evaluate((e) => [e.querySelector("#tlbl").textContent, e.querySelector("#tleft").textContent].join(" "));
+  same("timer buttons on the page", await page.locator(".tmr:visible").count(), 3);
+  await page.locator(".tmr").first().click();
+  same("lead-in", await bar(), "Get in position 0:05");
+  await page.clock.runFor(6000); same("side 1", (await bar()).split(" · ")[1].slice(0, 6), "side 1");
+  await page.clock.runFor(26000); same("side 2", (await bar()).split(" · ")[1].slice(0, 6), "side 2");
+  await page.clock.runFor(30000); same("end", await bar(), "Hip stretch · side 2 Done");
+  await page.locator("#tstop").click(); same("closed", await page.locator("#timer").isVisible(), false);
+  await page.locator("[data-hold]").click(); await page.clock.runFor(37000);
+  same("exercise timer fills set 1", await page.locator("[data-r]").first().inputValue(), "30");
+  await page.locator("[data-step]").last().click(); same("walk starts right away", await bar(), "Walk 5:00");
+  await page.locator("#tadd").click(); same("+1 min", await bar(), "Walk 6:00");
+  await page.close();
+  return out;
+}
+
 const fails = [], diffs = [];
 const browser = await chromium.launch();
 try {
@@ -221,6 +265,7 @@ try {
   if (cur.hideOk === false) fails.push("Delete erased a log instead of hiding it, or Undo didn't bring it back");
   for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
   for (const f of await pastDayCheck(browser, htmlPath)) fails.push("Past day check, " + f);
+  for (const f of await timerCheck(browser, htmlPath)) fails.push("Timer check, " + f);
   for (const f of cur.finish) fails.push(f.startsWith("Settings: ") ? f : "Logging check, day " + f);
   const lifts = seed.lifts.filter((x) => !x.skip);
   const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
