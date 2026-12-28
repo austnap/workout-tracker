@@ -169,6 +169,33 @@ async function pastDayCheck(browser, file) {
   return out;
 }
 
+// A workout can change (from the site's data) while the page is open. Weights, reps and a running hold timer
+// must stay with their own exercise, never move to the one that took its place in the list.
+async function liveEditCheck(browser, file) {
+  const page = await browser.newPage(), out = [];
+  page.setDefaultTimeout(5000);
+  await page.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort());
+  await page.goto("file://" + resolve(withHook(file)));
+  await page.waitForFunction(() => window.__wt && window.__wt("ready") === true, null, { timeout: 15000 });
+  const run = (s) => page.evaluate((s) => window.__wt(s), s);
+  const setWorkout = (names) => run(`(() => { const all = { Squat: 100, Deadlift: 50, Bench: 90, Curl: 20 };
+    customs = [{ id: "wtest", name: "Test", t: 1, ex: ${JSON.stringify(names)}.map((n) => n === "Hold" ? { n, bw: 1, u: "sec", s: 3, lo: 20, hi: 40 } : { n, w0: all[n], s: 3, lo: 8, hi: 10, st: 5 }) }];
+    weekPlan = WD.map((id) => ({ id, src: "wtest" })); view = "mon"; render(); })()`);
+  const boxes = () => run(`Object.fromEntries(dayEx("mon").map((e) => { const q = (a) => [...document.querySelectorAll("[data-" + a + '="' + EX.indexOf(e) + '"]')].map((i) => i.value).join("/"); return [e.n, q("sw") + " x " + q("r")]; }))`);
+  await setWorkout(["Squat", "Deadlift", "Hold"]);
+  await page.locator(`[data-r="${await run(`EX.findIndex((e) => e.n === "Deadlift")`)}"]`).first().fill("7");
+  await run(`tHold = EX.findIndex((e) => e.n === "Hold")`);
+  await setWorkout(["Squat", "Bench", "Curl", "Deadlift", "Hold"]);
+  const got = await boxes(), want = { Squat: "100/100/100 x //", Bench: "90/90/90 x //", Curl: "20/20/20 x //", Deadlift: "50/50/50 x 7//", Hold: " x //" };
+  for (const n of Object.keys(want)) if (got[n] !== want[n]) out.push(`${n} shows ${got[n]} after the workout changed, wanted ${want[n]}`);
+  if (await run(`EX[tHold] && EX[tHold].n`) !== "Hold") out.push("the running hold timer moved to another exercise");
+  await setWorkout(["Squat", "Bench"]);
+  await run(`(() => { tHeld = [30]; endHold(); })()`);
+  if ((await boxes()).Bench !== want.Bench) out.push("a hold for a removed exercise landed on another one");
+  await page.close();
+  return out;
+}
+
 // Settings: removing a workout must only hide it. Logs, their day and the workout itself stay, Undo puts the
 // week back, and a theme survives a reload with readable text.
 async function settingsCheck(page) {
@@ -221,6 +248,7 @@ try {
   if (cur.hideOk === false) fails.push("Delete erased a log instead of hiding it, or Undo didn't bring it back");
   for (const v of cur.visited) if (/FAILED/.test(v)) fails.push("screen " + v);
   for (const f of await pastDayCheck(browser, htmlPath)) fails.push("Past day check, " + f);
+  for (const f of await liveEditCheck(browser, htmlPath)) fails.push("Open page check, " + f);
   for (const f of cur.finish) fails.push(f.startsWith("Settings: ") ? f : "Logging check, day " + f);
   const lifts = seed.lifts.filter((x) => !x.skip);
   const unlabeled = seed.lifts.filter((x) => !cur.labels[x.id]).map((x) => x.ex);
