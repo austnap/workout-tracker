@@ -218,7 +218,15 @@ let EX=BASE;
 let customs=[];
 const cw=id=>customs.find(c=>c.id===id);
 function customEx(){const out=[];customs.forEach(c=>(c.ex||[]).forEach(x=>out.push(Object.assign({st:x.bw?0:5,r:60,w0:0,c:""},x,{d:c.id,wk:c.id}))));return out}
-function applySwaps(){const s=(plan&&plan.swaps)||{};EX=BASE.map(e=>s[e.n]&&s[e.n].n?Object.assign({},e,s[e.n],{d:e.d,was:e.n}):e).concat(customEx());const L=slots();DAYS=L.map(x=>x.id);LIFTS=L.filter(x=>x.src!=="D"&&x.src!=="rest").map(x=>x.id)}
+/* Typed numbers and the hold timer remember an exercise by its place in EX. When a workout changes while the page is open, move them along with their exercise. */
+function keepDrafts(old){
+  const keys=L=>{const seen={};return L.map(e=>{const k=[e.d,e.m||"",e.n].join("|");seen[k]=(seen[k]||0)+1;return k+"|"+seen[k]})};
+  const was=keys(old),at={},moved={};keys(EX).forEach((k,i)=>at[k]=i);
+  Object.keys(draft).forEach(k=>{if(k==="c")return;const i=at[was[k]];if(i!=null)moved[i]=draft[k];delete draft[k]});
+  Object.assign(draft,moved);
+  if(tHold!=null){const i=at[was[tHold]];tHold=i!=null?i:-1}
+}
+function applySwaps(){const s=(plan&&plan.swaps)||{},old=EX;EX=BASE.map(e=>s[e.n]&&s[e.n].n?Object.assign({},e,s[e.n],{d:e.d,was:e.n}):e).concat(customEx());keepDrafts(old);const L=slots();DAYS=L.map(x=>x.id);LIFTS=L.filter(x=>x.src!=="D"&&x.src!=="rest").map(x=>x.id)}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
